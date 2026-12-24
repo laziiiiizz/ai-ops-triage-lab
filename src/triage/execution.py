@@ -288,7 +288,11 @@ class ExecutionLedger:
             self._append(db, request_id, to, at, actor, "")
 
     def recover_stale(self, at: datetime, actor: str = "service:recovery") -> list[str]:
-        """Runs left IN_PROGRESS past their lease (executor crashed) become UNKNOWN."""
+        """Runs left IN_PROGRESS past their lease become UNKNOWN and are returned for reconcile.
+        Runs still PENDING past their authorization become FAILED: they never started, so no
+        effect can exist."""
+        _aware(at)
+        self._fail_expired_pending(at, actor)
         rows = self._db.execute(
             "SELECT e.request_id, e.at FROM execution_events e WHERE e.seq = ("
             "SELECT max(seq) FROM execution_events WHERE request_id = e.request_id) "
@@ -306,6 +310,20 @@ class ExecutionLedger:
                 continue
             recovered.append(rid)
         return recovered
+
+    def _fail_expired_pending(self, at: datetime, actor: str) -> None:
+        # Read and write under one lock: IN_PROGRESS -> FAILED is also legal, so a run an
+        # executor started meanwhile must not be failed by mistake
+        with self._tx() as db:
+            rows = db.execute(
+                "SELECT x.request_id, x.authorized_until FROM executions x "
+                "JOIN execution_events e USING (request_id) WHERE e.seq = ("
+                "SELECT max(seq) FROM execution_events WHERE request_id = x.request_id) "
+                "AND e.state = 'PENDING'"
+            ).fetchall()
+            for rid, until in rows:
+                if at > datetime.fromisoformat(until):
+                    self._append(db, rid, S.FAILED, at, actor, "authorization_expired")
 
     def reconcile(
         self, request_id: str, *, at: datetime, actor: str = "service:recovery"

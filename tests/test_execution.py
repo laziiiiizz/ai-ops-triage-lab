@@ -162,6 +162,17 @@ def test_crash_before_the_effect_reconciles_to_failed(ledger: ExecutionLedger) -
     assert ledger.effects() == []
 
 
+def test_recovery_fails_a_run_never_started_before_its_authorization_ran_out(
+    ledger: ExecutionLedger,
+) -> None:
+    ledger.consume(RID, params_sha256=DIGEST, executor=EXEC, at=AT)  # executor dies before start
+    ledger.recover_stale(AT + AUTHORIZATION_WINDOW)
+    assert ledger.state(RID) is S.PENDING
+    assert ledger.recover_stale(AT + AUTHORIZATION_WINDOW + timedelta(seconds=1)) == []
+    assert ledger.history(RID) == [S.PENDING, S.FAILED]
+    assert ledger.effects() == []
+
+
 def test_crash_after_the_effect_reconciles_to_succeeded_without_resending(
     ledger: ExecutionLedger,
 ) -> None:
