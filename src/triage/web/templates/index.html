@@ -1,15 +1,19 @@
 {% extends "base.html" %}
 {% block main %}
 <h1>Approval queue</h1>
+{% if "open" in can %}
 <form method="post" action="/cases">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <label>Ticket <select name="ticket_id">{% for t in tickets %}<option>{{ t }}</option>{% endfor %}</select></label>
   <button type="submit">Open case</button>
 </form>
+{% endif %}
+{% if "expire" in can %}
 <form method="post" action="/expire">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <button type="submit">Expire overdue cases</button>
 </form>
+{% endif %}
 <table>
   <tr><th>Case</th><th>Ticket</th><th>Action</th><th>Tier</th><th>Status</th><th>Execution</th><th>Expires</th></tr>
   {% for r in rows %}
