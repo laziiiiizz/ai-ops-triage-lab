@@ -1,0 +1,9 @@
+{
+  "provenance": "Synthetic reviewers for testing; not real people or accounts.",
+  "reviewers": {
+    "human:dana.reviewer": ["ops.l2"],
+    "human:sam.lead": ["ops.lead"],
+    "human:lee.analyst": ["ops.l1"],
+    "human:rita.recovery": ["ops.recovery"]
+  }
+}

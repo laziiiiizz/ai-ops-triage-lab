@@ -1,0 +1,173 @@
+{
+  "provenance": "Written with AI assistance. Synthetic: no real bank, customer or employer material.",
+  "runbooks": [
+    {
+      "id": "RB-01",
+      "category": "wire_repair",
+      "title": "Outgoing wire held for repair: missing or invalid beneficiary details",
+      "summary": "A wire stopped in the repair queue because the beneficiary name, account or address does not pass validation.",
+      "steps": [
+        "Open the wire in the repair queue and note which field failed validation.",
+        "Compare the beneficiary details with the original customer instruction on file.",
+        "If the instruction itself is incomplete, contact the customer through a verified channel and request the missing field in writing.",
+        "Correct only fields confirmed by the customer instruction; never guess an account number or bank code.",
+        "Release the wire for a second-person check before it is sent."
+      ],
+      "escalation": "Escalate to the wire operations lead if the customer cannot be reached before the same-day cutoff."
+    },
+    {
+      "id": "RB-02",
+      "category": "ach_return",
+      "title": "ACH entry returned by the receiving bank",
+      "summary": "An ACH debit or credit came back with a return reason code such as R01 insufficient funds or R03 no account.",
+      "steps": [
+        "Read the return reason code and the original trace number from the return entry.",
+        "Match the return to the original entry and confirm amount and effective date.",
+        "For R01 or R09, check whether the originator agreement allows a re-presentment and how many attempts remain.",
+        "For R02, R03 or R04, do not retry; ask the originator for corrected account details.",
+        "Record the outcome and notify the originator of the return and next step."
+      ],
+      "escalation": "Escalate to ACH operations if returns for one originator exceed the agreed return-rate threshold."
+    },
+    {
+      "id": "RB-03",
+      "category": "duplicate_payment",
+      "title": "Suspected duplicate payment sent twice",
+      "summary": "Two payments with the same amount, beneficiary and reference were sent within a short window.",
+      "steps": [
+        "Pull both payments and compare amount, beneficiary, reference and creation time.",
+        "Check the audit trail to see whether both were approved separately or one was a system resubmission.",
+        "If one is a confirmed duplicate, open a recall or reversal request for that payment only.",
+        "Place a temporary note on the originator profile so a third submission is caught.",
+        "Tell the customer which payment is being recalled and that recovery is not guaranteed."
+      ],
+      "escalation": "Escalate to payments control if the duplicate came from a system resubmission, because other customers may be affected."
+    },
+    {
+      "id": "RB-04",
+      "category": "sanctions_hold",
+      "title": "Payment held by sanctions screening",
+      "summary": "Screening flagged a party, bank or country on the payment and the payment is on hold pending review.",
+      "steps": [
+        "Do not release, cancel or discuss the screening result with the customer.",
+        "Confirm the hold reason code shown by the screening system.",
+        "Route the case to the sanctions compliance queue with the payment reference.",
+        "Answer customer status questions only with the approved neutral wording: the payment is under review.",
+        "Wait for the compliance decision; operations never clears a sanctions hold."
+      ],
+      "escalation": "Always escalate to sanctions compliance; this category is never resolved in operations."
+    },
+    {
+      "id": "RB-05",
+      "category": "payment_not_received",
+      "title": "Beneficiary says an incoming or outgoing payment never arrived",
+      "summary": "A customer reports that a payment the bank shows as sent has not reached the beneficiary.",
+      "steps": [
+        "Confirm the payment status, value date and the reference given to the customer.",
+        "Check whether the payment was returned, rejected or is still with an intermediary bank.",
+        "If it was sent more than two business days ago, open a trace request with the next bank in the chain.",
+        "Share the trace reference with the customer and set a follow-up date.",
+        "Close the case only when the beneficiary bank confirms credit or the funds return."
+      ],
+      "escalation": "Escalate to the investigations team if no answer arrives from the intermediary within five business days."
+    },
+    {
+      "id": "RB-06",
+      "category": "incorrect_amount",
+      "title": "Payment sent with the wrong amount",
+      "summary": "The amount on a sent payment differs from the customer instruction.",
+      "steps": [
+        "Compare the sent amount with the original instruction and the approval record.",
+        "If the bank keyed the amount wrongly, log an operational error and inform the operations lead.",
+        "For an overpayment, request return of the difference from the beneficiary bank.",
+        "For an underpayment, ask the customer to approve a new payment for the difference.",
+        "Record which step caused the mismatch so the control can be reviewed."
+      ],
+      "escalation": "Escalate to the operations lead for every bank-caused amount error."
+    },
+    {
+      "id": "RB-07",
+      "category": "missed_cutoff",
+      "title": "Payment missed the same-day cutoff",
+      "summary": "A payment instruction arrived or was approved after the cutoff and will not settle today.",
+      "steps": [
+        "Confirm the time the instruction was received and approved against the published cutoff.",
+        "Tell the customer the next available value date.",
+        "If the customer says the deadline is critical, check whether an urgent-payment exception process applies.",
+        "Never backdate the value date in the system.",
+        "Record the reason the cutoff was missed if the delay was on the bank side."
+      ],
+      "escalation": "Escalate to the payments duty manager only for a documented urgent-payment exception request."
+    },
+    {
+      "id": "RB-08",
+      "category": "beneficiary_bank_reject",
+      "title": "Beneficiary bank rejected the payment",
+      "summary": "The receiving bank sent the payment back with a reject reason such as closed account or name mismatch.",
+      "steps": [
+        "Read the reject reason and the amount returned, including any fees deducted.",
+        "Credit the returned funds to the customer account and note any fee difference.",
+        "Ask the customer for corrected beneficiary details before any new payment.",
+        "Do not resend the original payment with unchanged details.",
+        "Record the reject reason for the customer's payee profile."
+      ],
+      "escalation": "Escalate to wire operations if returned funds do not arrive within three business days of the reject notice."
+    },
+    {
+      "id": "RB-09",
+      "category": "recall_request",
+      "title": "Customer asks to recall a sent payment",
+      "summary": "A customer wants a payment that has already left the bank to be cancelled or returned.",
+      "steps": [
+        "Confirm the customer's identity and their authority over the account through a verified channel.",
+        "Record the reason for the recall: duplicate, wrong beneficiary, fraud claim or other.",
+        "If fraud is claimed, follow the fraud intake procedure first.",
+        "Send the recall request to the beneficiary bank and explain that return depends on the beneficiary's consent.",
+        "Set a follow-up date and update the customer when the beneficiary bank answers."
+      ],
+      "escalation": "Escalate to the fraud team immediately when the customer reports fraud or a scam."
+    },
+    {
+      "id": "RB-10",
+      "category": "fx_rate_dispute",
+      "title": "Customer disputes the foreign exchange rate applied",
+      "summary": "A customer says the exchange rate on a cross-currency payment differs from what they were quoted.",
+      "steps": [
+        "Find the rate quote record and the rate actually applied, with timestamps.",
+        "Check whether the quote had expired before the payment was approved.",
+        "If the quote was valid and not honoured, calculate the difference.",
+        "Prepare an adjustment request for approval; do not credit the customer directly.",
+        "Explain the outcome to the customer with the quote and execution times."
+      ],
+      "escalation": "Escalate to the treasury desk when the rate difference exceeds the operations adjustment limit."
+    },
+    {
+      "id": "RB-11",
+      "category": "unauthorized_debit",
+      "title": "Customer reports a debit they did not authorize",
+      "summary": "A customer says a debit on their account was not authorized by them.",
+      "steps": [
+        "Confirm the customer's identity through a verified channel.",
+        "Identify the debit type, originator and date.",
+        "For an ACH debit, take the customer's written statement of unauthorized debit within the allowed time limit.",
+        "Open the return or dispute through the correct network process.",
+        "If account takeover is possible, follow the fraud intake procedure and secure the account first."
+      ],
+      "escalation": "Escalate to the fraud team when more than one unauthorized debit or a changed login is reported."
+    },
+    {
+      "id": "RB-12",
+      "category": "stop_payment",
+      "title": "Customer asks to stop a scheduled or recurring payment",
+      "summary": "A customer wants a future dated or recurring payment stopped before it is sent.",
+      "steps": [
+        "Confirm the customer's identity and the exact payment: payee, amount and date.",
+        "Check whether the payment is still pending and before its processing cutoff.",
+        "Place the stop and confirm the system shows it as stopped.",
+        "For a recurring payment, ask whether to stop one occurrence or the whole series.",
+        "Tell the customer the stop does not cancel any agreement they have with the payee."
+      ],
+      "escalation": "Escalate to payments operations if the payment has already been sent; treat it as a recall request instead."
+    }
+  ]
+}

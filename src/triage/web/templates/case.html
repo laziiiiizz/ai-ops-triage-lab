@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Case {{ case.request_id[:8] }} ({{ case.ticket_id }})</h1>
+<p>Action: {{ case.action or "none" }} | Tier: {{ case.tier if case.tier is not none else "-" }} | Flagged: {{ "yes" if case.flagged else "no" }} | Status: {{ status }} | Execution: {{ execution or "-" }}</p>
+<p>Audit trail: {{ "chain verified" if verified else "CHAIN BROKEN: no further writes" }}</p>
+{% if case.tier and not decided and verified %}
+<h2>Decision</h2>
+<form method="post" action="/cases/{{ case.request_id }}/decision">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <p>Deciding as {{ principal }}</p>
+  <label>Verdict <select name="verdict">
+    {% if case.tier == 1 and not case.flagged %}<option value="approve">approve</option>{% endif %}
+    <option value="reject">reject</option>
+  </select></label>
+  <label>Reason <input name="reason" required minlength="10"></label>
+  <label>Token <input name="token" required autocomplete="off"></label>
+  <button type="submit">Submit</button>
+</form>
+{% endif %}
+{% if case.tier == 1 and decided and not execution %}
+<form method="post" action="/cases/{{ case.request_id }}/execute">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <button type="submit">Run simulated execution</button>
+</form>
+{% endif %}
+<h2>Audit trail</h2>
+<ol>
+{% for e in events %}<li>{{ e.at }} <strong>{{ e.kind }}</strong> {{ e.data | tojson }}</li>{% endfor %}
+</ol>
+{% if execution %}<p>Execution state: {{ execution }}</p>{% endif %}
+{% endblock %}

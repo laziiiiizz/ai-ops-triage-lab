@@ -1,0 +1,12 @@
+run: real (model=qwen3.5:latest)
+split: pilot (10 tickets, 10 labeled)
+accuracy: 0.000
+valid_json: 0.0%
+policy_violations: 0
+p50_latency_ms: 23654.6
+p95_latency_ms: 23849.3
+selective_accuracy: 0.000
+abstention: 100.0%
+timeouts: 0.0%
+review_reasons: provider_truncated=10
+wall_s: 237

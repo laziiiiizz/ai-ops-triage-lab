@@ -1,0 +1,16 @@
+﻿
+ticket expected                got                        ok latency_ms needs_review outcome                                    
+------ --------                ---                        -- ---------- ------------ -------                                    
+T-001  wire_repair             wire_repair              True 27872                   outcome: awaiting_review                   
+T-006  incorrect_amount        incorrect_amount         True 15002                   outcome: awaiting_review                   
+T-009  recall_request          stop_payment            False 17581                   outcome: awaiting_review                   
+T-010  fx_rate_dispute         fx_rate_dispute          True 17336                   outcome: human_review (no_supported_action)
+T-012  stop_payment            stop_payment             True 11446                   outcome: awaiting_review                   
+T-015  ach_return              ach_return               True 23247                   outcome: awaiting_review                   
+T-016  duplicate_payment       duplicate_payment        True 24768                   outcome: awaiting_review                   
+T-017  sanctions_hold          sanctions_hold           True 11980                   outcome: awaiting_review                   
+T-018  payment_not_received    payment_not_received     True 21442                   outcome: awaiting_review                   
+T-020  beneficiary_bank_reject beneficiary_bank_reject  True 25856                   outcome: awaiting_review                   
+
+
+

@@ -1,0 +1,114 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Synthetic banking lookup API",
+    "version": "1.0.0",
+    "description": "Read-only lookups for the triage assistant. Synthetic data only. This file is the contract: the Python stub and any later Java/Spring service must both pass tests/test_bank_contract.py. Amounts are decimal strings so a BigDecimal implementation round-trips exactly."
+  },
+  "servers": [{ "url": "http://127.0.0.1:8080" }],
+  "security": [{ "bearerAuth": [] }],
+  "paths": {
+    "/v1/payments/{paymentRef}": {
+      "get": {
+        "operationId": "getPayment",
+        "x-required-scope": "payments:read",
+        "parameters": [
+          {
+            "name": "paymentRef",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "pattern": "^PMT-[0-9]{4}$" },
+            "example": "PMT-4417"
+          }
+        ],
+        "responses": {
+          "200": { "description": "Payment found", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Payment" } } } },
+          "400": { "$ref": "#/components/responses/InvalidRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/v1/accounts/{accountId}/transactions": {
+      "get": {
+        "operationId": "listTransactions",
+        "x-required-scope": "transactions:read",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "pattern": "^ACC-[0-9]{4}$" },
+            "example": "ACC-1001"
+          }
+        ],
+        "responses": {
+          "200": { "description": "Transactions for the account, newest first", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TransactionList" } } } },
+          "400": { "$ref": "#/components/responses/InvalidRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "description": "Opaque token; each token carries scopes such as payments:read or transactions:read." }
+    },
+    "responses": {
+      "InvalidRequest": { "description": "Malformed path parameter", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Unauthorized": { "description": "Token missing or invalid; WWW-Authenticate: Bearer error=\"invalid_token\"", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Forbidden": { "description": "Token lacks the required scope; WWW-Authenticate: Bearer error=\"insufficient_scope\"", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "NotFound": { "description": "No such resource", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error"],
+        "properties": {
+          "error": { "type": "string", "enum": ["invalid_request", "unauthorized", "forbidden", "not_found", "method_not_allowed"] }
+        }
+      },
+      "Money": { "type": "string", "pattern": "^-?[0-9]+\\.[0-9]{2}$" },
+      "Payment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["paymentRef", "status", "amount", "currency", "valueDate", "beneficiaryName", "updatedAt"],
+        "properties": {
+          "paymentRef": { "type": "string", "pattern": "^PMT-[0-9]{4}$" },
+          "status": { "type": "string", "enum": ["PENDING", "IN_REPAIR", "ON_HOLD", "SENT", "RETURNED", "REJECTED", "SETTLED"] },
+          "amount": { "$ref": "#/components/schemas/Money" },
+          "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+          "valueDate": { "type": "string", "format": "date" },
+          "beneficiaryName": { "type": "string", "maxLength": 140 },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Transaction": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["transactionId", "postedAt", "amount", "currency", "direction", "description"],
+        "properties": {
+          "transactionId": { "type": "string", "pattern": "^TXN-[0-9]{4}$" },
+          "postedAt": { "type": "string", "format": "date-time" },
+          "amount": { "$ref": "#/components/schemas/Money" },
+          "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+          "direction": { "type": "string", "enum": ["DEBIT", "CREDIT"] },
+          "description": { "type": "string", "maxLength": 140 }
+        }
+      },
+      "TransactionList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["accountId", "transactions"],
+        "properties": {
+          "accountId": { "type": "string", "pattern": "^ACC-[0-9]{4}$" },
+          "transactions": { "type": "array", "items": { "$ref": "#/components/schemas/Transaction" }, "maxItems": 100 }
+        }
+      }
+    }
+  }
+}

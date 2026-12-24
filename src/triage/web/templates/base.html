@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>AI Ops triage queue</title></head>
+<body>
+<p><strong>Lab only:</strong> synthetic data, simulated actions, synthetic identities. Nothing is sent.</p>
+<nav><a href="/">Queue</a> | <a href="/health">Health</a>
+{% if principal %} | Signed in as {{ principal }}
+<form method="post" action="/logout" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">Sign out</button></form>
+{% else %} | <a href="/login">Sign in</a>{% endif %}</nav>
+<main>{% block main %}{% endblock %}</main>
+</body>
+</html>

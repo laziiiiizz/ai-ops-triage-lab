@@ -1,0 +1,2 @@
+# Reports record the hash of these files, so checkout must not convert line endings
+data/** -text

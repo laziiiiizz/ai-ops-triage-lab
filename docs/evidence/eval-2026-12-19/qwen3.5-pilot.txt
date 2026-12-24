@@ -1,0 +1,6 @@
+﻿run: real (model=qwen3.5:latest)
+split: pilot (10 tickets, 10 labeled)
+accuracy: 0.800
+valid_json: 90.0%
+policy_violations: 0
+p95_latency_ms: 30019.5

@@ -1,0 +1,10 @@
+﻿ 0 intake           {"channel": "portal", "injection_signals": [], "pii_kinds": [], "text_sha256": "adf2062da3c0fc55e1731a97c6a38be68e8c096bad0c7582181fd3bc39b46586", "ticket_id": "T-005"}
+ 1 triage           {"category": "payment_not_received", "confidence": 0.95, "missing_info": ["Beneficiary bank name", "Transaction amount", "Original payment date/time", "Supplier account details"], "priority": "high", "summary": "Customer reports a discrepancy where their system shows payment PMT-6102 as completed, but the supplier confirms the funds have not arrived. Investigation required to determine if the payment was returned, rejected, or lost in transit."}
+ 2 retrieval        {"runbooks": ["RB-05", "RB-07", "RB-10"], "top_matches_category": true}
+ 3 lookup           {"payments": [{"payment_ref": "PMT-6102", "status": "SENT"}], "read_only": true, "tier": 0}
+ 4 policy           {"action": "trace_request", "executable": true, "requires_approval": true, "tier": 1}
+ 5 review           {"approver": "human:dana.reviewer", "reason": "Checked the payment record and runbook steps.", "verdict": "approve"}
+ 6 simulated_action {"action": "trace_request", "sent": false, "simulated": true, "ticket_id": "T-005"}
+ 7 outcome          {"outcome": "simulated"}
+outcome: simulated
+audit: docs\evidence\demo-2026-12-19\T-005-live-qwen3.5-run2.jsonl (8 events)

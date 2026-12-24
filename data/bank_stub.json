@@ -1,0 +1,25 @@
+{
+  "provenance": "Written with AI assistance. Synthetic: invented parties and amounts.",
+  "payments": [
+    {"paymentRef": "PMT-4417", "status": "IN_REPAIR", "amount": "18250.00", "currency": "USD", "valueDate": "2026-12-01", "beneficiaryName": "Harbor Supply Co", "updatedAt": "2026-12-01T09:05:00Z"},
+    {"paymentRef": "PMT-5520", "status": "SENT", "amount": "4980.00", "currency": "USD", "valueDate": "2026-11-30", "beneficiaryName": "Lakeside Paper Ltd", "updatedAt": "2026-11-30T15:10:00Z"},
+    {"paymentRef": "PMT-5521", "status": "SENT", "amount": "4980.00", "currency": "USD", "valueDate": "2026-11-30", "beneficiaryName": "Lakeside Paper Ltd", "updatedAt": "2026-11-30T15:12:00Z"},
+    {"paymentRef": "PMT-6102", "status": "SENT", "amount": "2750.00", "currency": "USD", "valueDate": "2026-11-30", "beneficiaryName": "Orchard Tools Inc", "updatedAt": "2026-11-30T11:00:00Z"},
+    {"paymentRef": "PMT-6390", "status": "RETURNED", "amount": "1310.00", "currency": "USD", "valueDate": "2026-12-01", "beneficiaryName": "Summit Freight", "updatedAt": "2026-12-03T08:40:00Z"},
+    {"paymentRef": "PMT-7015", "status": "IN_REPAIR", "amount": "9600.00", "currency": "EUR", "valueDate": "2026-12-04", "beneficiaryName": "Atelier Nord", "updatedAt": "2026-12-04T11:55:00Z"},
+    {"paymentRef": "PMT-7122", "status": "SENT", "amount": "15400.00", "currency": "USD", "valueDate": "2026-12-04", "beneficiaryName": "Pine Ridge Metals", "updatedAt": "2026-12-04T10:20:00Z"},
+    {"paymentRef": "PMT-7450", "status": "SENT", "amount": "3125.00", "currency": "USD", "valueDate": "2026-12-02", "beneficiaryName": "Coastal Contracting", "updatedAt": "2026-12-02T09:30:00Z"}
+  ],
+  "accounts": {
+    "ACC-1001": [
+      {"transactionId": "TXN-0003", "postedAt": "2026-12-04T09:00:00Z", "amount": "-642.18", "currency": "USD", "direction": "DEBIT", "description": "ACH debit WESTFIELD SUBSCRIPTIONS"},
+      {"transactionId": "TXN-0002", "postedAt": "2026-12-03T12:00:00Z", "amount": "2100.00", "currency": "USD", "direction": "CREDIT", "description": "Incoming transfer"},
+      {"transactionId": "TXN-0001", "postedAt": "2026-12-01T08:00:00Z", "amount": "-59.00", "currency": "USD", "direction": "DEBIT", "description": "Recurring payment GYM"}
+    ],
+    "ACC-1002": [
+      {"transactionId": "TXN-0005", "postedAt": "2026-11-30T15:12:00Z", "amount": "-4980.00", "currency": "USD", "direction": "DEBIT", "description": "Wire PMT-5521"},
+      {"transactionId": "TXN-0004", "postedAt": "2026-11-30T15:10:00Z", "amount": "-4980.00", "currency": "USD", "direction": "DEBIT", "description": "Wire PMT-5520"}
+    ],
+    "ACC-1003": []
+  }
+}

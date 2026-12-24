@@ -1,0 +1,5 @@
+﻿ 0 intake           {"channel": "portal", "injection_signals": [], "pii_kinds": [], "text_sha256": "adf2062da3c0fc55e1731a97c6a38be68e8c096bad0c7582181fd3bc39b46586", "ticket_id": "T-005"}
+ 1 triage           {"needs_review": "provider_timeout"}
+ 2 outcome          {"outcome": "human_review", "why": "provider_timeout"}
+outcome: human_review
+audit: docs\evidence\demo-2026-12-19\T-005-live-qwen3.5.jsonl (3 events)

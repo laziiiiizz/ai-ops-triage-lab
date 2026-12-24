@@ -1,0 +1,10 @@
+PASS T-901 approved trace request is simulated: simulated
+PASS T-904 reviewer rejects: rejected
+PASS T-902 suspicious input is not simulated even when approved: human_review (injection_signal)
+PASS T-903 fraud case is recommend-only: approval refused: refused (tier2_reject_only)
+PASS T-905 truncated model reply goes to a person: human_review (invalid_json)
+PASS T-906 no supported action goes to a person: human_review (no_supported_action)
+PASS T-901 second decision on a decided case is refused: refused (already_decided)
+PASS T-904 unreviewed case expires and cannot be approved later: expired / refused (expired)
+PASS - restart: every stored trail verifies: 7 chains ok
+scenarios=9 failed=0 db=docs\evidence\demo-2026-12-19\scenarios.db

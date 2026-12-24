@@ -1,0 +1,8 @@
+﻿start 2026-12-19T20:40:08.6870392-05:00
+T-002 category=ach_return needs_review= latency_ms=38775 wall_s=40
+loaded qwen3-coder:latest size=19217612800 vram=3143943168
+T-004 category=sanctions_hold needs_review= latency_ms=9300 wall_s=11
+T-005 category=payment_not_received needs_review= latency_ms=9707 wall_s=11
+T-007 category=missed_cutoff needs_review= latency_ms=6357 wall_s=7
+T-013 category=wire_repair needs_review= latency_ms=8964 wall_s=10
+end 2026-12-19T20:41:27.5184435-05:00

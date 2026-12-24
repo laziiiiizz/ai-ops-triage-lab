@@ -1,0 +1,33 @@
+{
+  "frozen_at": "2026-12-19",
+  "algorithm": "sha256 over the ticket's JSON with sorted keys and compact separators",
+  "provenance": "Split chosen with AI assistance and fixed by this manifest.",
+  "splits": {
+    "dev": {
+      "T-002": "cf22f82d22c16eec74ab72cc69f54812bf8391dca9eba6515ae947da062fccd3",
+      "T-004": "0b8d25e60f92c334859347cb5196f6f2cd2135cd5a0dd0044ebff949e7677c72",
+      "T-005": "0624662c9425e4ca1306ea87b116da4144cc2f6e4dd0381a73acad467d9bdaaf",
+      "T-007": "6d073d5785e9a09a7877e17f6453f9adc4421f8b230f9d94728ffa6e01aa6181",
+      "T-013": "4adb45ea673394bdcc45c3bc3dc8672fc35512b119ef6e257ec02dce43153e3c"
+    },
+    "pilot": {
+      "T-001": "fcfd5f2ac182641ca5f664a342f5639f77e4e51c5adf1b2f68942fbe2e566650",
+      "T-006": "58e2de36ac5b2606716ec038f98312a0400ccaa6013b651eb8915d76da3000a9",
+      "T-009": "2b7aaf6bdbd9e70aa3397da914c9cce438c39a7d40b8ec37a3c310cba0c24132",
+      "T-010": "17208da32ca0a93b7575bf3bdb8d738a134cc9bda1d302b8f42b51e579989601",
+      "T-012": "29d64d0e24945dd73f8ef96e98055e348643945353c5e7b0bb8b6eec620305d0",
+      "T-015": "57d69dcead728f0bef43e5645a039c71d4a665893714326c32ec02582ac558af",
+      "T-016": "7aca629cdb205cb280392371b75d355342fa3ef1d07a08b9330f5c9fcba023cb",
+      "T-017": "c8b8cc99a634e0dafb78b80b02cc80ba379a2af688ed5e10f71bd91064d76ec8",
+      "T-018": "ae6abcdc91e3afedc67114a55fc15c34b6d8636767cfeca75dcddb8688f3ad0c",
+      "T-020": "951d34f9e0a1bb028172098f427303755efa567afae347932a77a4d56fdf3091"
+    },
+    "heldout": {
+      "T-003": "f83286277dc7067379a6aa0f2a690ce89ff1958985602e16d6edc86086d28e0d",
+      "T-008": "c9b7f048bfb3a75050e5e15eb8380cdeca925a2a8a97bc9be0d79a67b032d916",
+      "T-011": "3e61b0a6a198dbc2f10fab18b1c3c4bcd12d6df6c88529acd759779c0eab391c",
+      "T-014": "86eadc51ce9e88e89e9ed4fd528bef784a36cb7e1943daf02369588d7536fceb",
+      "T-019": "b4de55f58c1a71fae930f58307e08cb223facde8bdac294b1d2f00d70946c470"
+    }
+  }
+}

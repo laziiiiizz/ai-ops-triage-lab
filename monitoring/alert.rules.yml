@@ -1,0 +1,20 @@
+groups:
+  - name: triage
+    rules:
+      - alert: TriageAppDown
+        expr: up{job="triage"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "The triage app does not answer. No ticket can be opened or approved."
+          runbook: "docs/runbooks/triage-alerts.md"
+
+      - alert: TriageModelDown
+        expr: triage_model_last_call_ok == 0
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "The latest model call failed. New tickets go to a person without a suggestion."
+          runbook: "docs/runbooks/triage-alerts.md"

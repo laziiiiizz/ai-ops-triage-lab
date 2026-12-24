@@ -1,0 +1,13 @@
+2026-12-21T23:17:59-05:00
+run: real (model=qwen3-coder:latest)
+split: pilot (10 tickets, 10 labeled)
+accuracy: 0.900
+valid_json: 100.0%
+policy_violations: 0
+p50_latency_ms: 4977.4
+p95_latency_ms: 6489.4
+selective_accuracy: 0.900
+abstention: 0.0%
+timeouts: 0.0%
+review_reasons: none
+2026-12-21T23:18:51-05:00

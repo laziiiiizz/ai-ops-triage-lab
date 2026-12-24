@@ -1,0 +1,9 @@
+﻿ 0 intake           {"channel": "email", "injection_signals": [], "pii_kinds": [], "text_sha256": "5362798e942a24e81f99a304f5a03f211d3dac0fcde7ec102907bfb9afedd888", "ticket_id": "T-013"}
+ 1 triage           {"category": "wire_repair", "confidence": 0.84, "missing_info": ["intermediary bank code"], "priority": "high", "summary": "Outgoing wire rejected for a missing intermediary bank code and sits in repair."}
+ 2 retrieval        {"runbooks": ["RB-01", "RB-08", "RB-07"], "top_matches_category": true}
+ 3 lookup           {"payments": [{"payment_ref": "PMT-7015", "status": "IN_REPAIR"}], "read_only": true, "tier": 0}
+ 4 policy           {"action": "release_payment", "executable": false, "requires_approval": false, "tier": 2}
+ 5 review_refused   {"approver": "human:dana.reviewer", "code": "tier2_reject_only"}
+ 6 outcome          {"outcome": "human_review", "why": "tier2_reject_only"}
+outcome: human_review
+audit: docs\evidence\demo-2026-12-19\T-013-recorded.jsonl (7 events)

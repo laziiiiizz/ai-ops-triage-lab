@@ -1,0 +1,56 @@
+[
+ {
+  "at": "2026-12-24T04:01:39Z",
+  "step": "Prometheus scrapes the app",
+  "ok": true,
+  "detail": "after 9 s"
+ },
+ {
+  "at": "2026-12-24T04:01:40Z",
+  "step": "T-901 ends as expected",
+  "ok": true,
+  "detail": "suggested payment_not_received"
+ },
+ {
+  "at": "2026-12-24T04:01:40Z",
+  "step": "no alert while healthy",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "at": "2026-12-24T04:01:42Z",
+  "step": "T-902 ends as expected",
+  "ok": true,
+  "detail": "provider_unreachable"
+ },
+ {
+  "at": "2026-12-24T04:02:24Z",
+  "step": "TriageModelDown fires alone",
+  "ok": true,
+  "detail": "after 42 s"
+ },
+ {
+  "at": "2026-12-24T04:02:28Z",
+  "step": "T-903 ends as expected",
+  "ok": true,
+  "detail": "suggested payment_not_received"
+ },
+ {
+  "at": "2026-12-24T04:02:40Z",
+  "step": "TriageModelDown clears",
+  "ok": true,
+  "detail": "after 12 s"
+ },
+ {
+  "at": "2026-12-24T04:03:25Z",
+  "step": "TriageAppDown fires alone",
+  "ok": true,
+  "detail": "after 44 s"
+ },
+ {
+  "at": "2026-12-24T04:03:39Z",
+  "step": "TriageAppDown clears",
+  "ok": true,
+  "detail": "after 8 s"
+ }
+]

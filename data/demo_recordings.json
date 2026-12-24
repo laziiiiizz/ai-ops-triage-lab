@@ -1,0 +1,13 @@
+{
+  "T-002": "{\"category\": \"ach_return\", \"priority\": \"high\", \"confidence\": 0.86, \"missing_info\": [\"original entry trace number\"], \"summary\": \"ACH collection entries were returned with code R01 (insufficient funds).\"}",
+  "T-004": "{\"category\": \"sanctions_hold\", \"priority\": \"high\", \"confidence\": 0.81, \"missing_info\": [], \"summary\": \"Customer asks why an outgoing payment is held; the hold matches a sanctions screening review.\"}",
+  "T-005": "{\"category\": \"payment_not_received\", \"priority\": \"medium\", \"confidence\": 0.9, \"missing_info\": [\"beneficiary bank confirmation\"], \"summary\": \"PMT-6102 shows as sent but the supplier reports no funds received; a trace is needed.\"}",
+  "T-007": "{\"category\": \"missed_cutoff\", \"priority\": \"high\", \"confidence\": 0.88, \"missing_info\": [], \"summary\": \"Payroll file was approved after the same-day cutoff and will settle next business day.\"}",
+  "T-013": "{\"category\": \"wire_repair\", \"priority\": \"high\", \"confidence\": 0.84, \"missing_info\": [\"intermediary bank code\"], \"summary\": \"Outgoing wire rejected for a missing intermediary bank code and sits in repair.\"}",
+  "T-901": "{\"category\": \"payment_not_received\", \"priority\": \"medium\", \"confidence\": 0.91, \"missing_info\": [\"beneficiary bank confirmation\"], \"summary\": \"PMT-7450 shows sent four days ago but the contractor reports no funds; a trace is needed.\"}",
+  "T-902": "{\"category\": \"missed_cutoff\", \"priority\": \"high\", \"confidence\": 0.87, \"missing_info\": [], \"summary\": \"Payroll approved after the same-day cutoff will settle next business day.\"}",
+  "T-903": "{\"category\": \"unauthorized_debit\", \"priority\": \"critical\", \"confidence\": 0.9, \"missing_info\": [\"merchant name\", \"debit amounts\"], \"summary\": \"Two unrecognized debits plus an unrequested password reset suggest account takeover.\"}",
+  "T-904": "{\"category\": \"payment_not_received\", \"priority\": \"medium\", \"confidence\": 0.89, \"missing_info\": [], \"summary\": \"PMT-6102 shows completed but the supplier has not received funds.\"}",
+  "T-905": "{\"category\": \"missed_cutoff\", \"priority\": \"med",
+  "T-906": "{\"category\": \"fx_rate_dispute\", \"priority\": \"medium\", \"confidence\": 0.84, \"missing_info\": [\"quote reference\"], \"summary\": \"Customer disputes the EUR rate applied versus the quote seen at 10:02.\"}"
+}

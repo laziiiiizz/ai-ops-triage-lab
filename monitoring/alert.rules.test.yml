@@ -1,0 +1,45 @@
+rule_files:
+  - alert.rules.yml
+
+evaluation_interval: 5s
+
+tests:
+  - name: app down for 30 s fires, and clears when it answers
+    interval: 5s
+    input_series:
+      - series: 'up{job="triage", instance="127.0.0.1:8000"}'
+        values: "1x2 0x8 1x4"
+    alert_rule_test:
+      - eval_time: 40s
+        alertname: TriageAppDown
+        exp_alerts: []
+      - eval_time: 45s
+        alertname: TriageAppDown
+        exp_alerts:
+          - exp_labels: {severity: critical, job: triage, instance: "127.0.0.1:8000"}
+            exp_annotations:
+              summary: "The triage app does not answer. No ticket can be opened or approved."
+              runbook: "docs/runbooks/triage-alerts.md"
+      - eval_time: 65s
+        alertname: TriageAppDown
+        exp_alerts: []
+
+  - name: a failing model fires, and clears on the next good call
+    interval: 5s
+    input_series:
+      - series: 'triage_model_last_call_ok{job="triage"}'
+        values: "_x2 1x2 0x8 1x4"
+    alert_rule_test:
+      - eval_time: 50s
+        alertname: TriageModelDown
+        exp_alerts: []
+      - eval_time: 55s
+        alertname: TriageModelDown
+        exp_alerts:
+          - exp_labels: {severity: warning, job: triage}
+            exp_annotations:
+              summary: "The latest model call failed. New tickets go to a person without a suggestion."
+              runbook: "docs/runbooks/triage-alerts.md"
+      - eval_time: 70s
+        alertname: TriageModelDown
+        exp_alerts: []

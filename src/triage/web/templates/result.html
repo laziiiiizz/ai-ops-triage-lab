@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Result: {{ outcome }}{% if why %} ({{ why }}){% endif %}</h1>
+{% if rid %}<p><a href="/cases/{{ rid }}">Back to the case</a></p>{% endif %}
+{% endblock %}

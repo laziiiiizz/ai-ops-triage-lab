@@ -1,0 +1,10 @@
+﻿ 0 intake           {"channel": "phone", "injection_signals": [], "pii_kinds": [], "text_sha256": "5f749ae18ed6da84e3a63449d99149064b4e7cca6f9d0bdcd27ebb41c4a79ddd", "ticket_id": "T-007"}
+ 1 triage           {"category": "missed_cutoff", "confidence": 0.88, "missing_info": [], "priority": "high", "summary": "Payroll file was approved after the same-day cutoff and will settle next business day."}
+ 2 retrieval        {"runbooks": ["RB-07", "RB-01", "RB-12"], "top_matches_category": true}
+ 3 lookup           {"payments": [], "read_only": true, "tier": 0}
+ 4 policy           {"action": "draft_reply", "executable": true, "requires_approval": true, "tier": 1}
+ 5 review           {"approver": "human:dana.reviewer", "reason": "Checked the payment record and runbook steps.", "verdict": "approve"}
+ 6 simulated_action {"action": "draft_reply", "sent": false, "simulated": true, "ticket_id": "T-007"}
+ 7 outcome          {"outcome": "simulated"}
+outcome: simulated
+audit: docs\evidence\demo-2026-12-19\T-007-recorded.jsonl (8 events)

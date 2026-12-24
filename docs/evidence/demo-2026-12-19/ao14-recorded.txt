@@ -1,0 +1,6 @@
+﻿T-002 tier=2 action=draft_reply opened=awaiting_review final=rejected events=8 OK
+T-004 tier=2 action=escalate opened=awaiting_review final=rejected events=8 OK
+T-005 tier=1 action=trace_request opened=awaiting_review final=simulated events=9 OK
+T-007 tier=1 action=draft_reply opened=awaiting_review final=simulated events=9 OK
+T-013 tier=2 action=release_payment opened=awaiting_review final=rejected events=8 OK
+cases=5 final_state_failures=0 db=docs\evidence\demo-2026-12-19\ao14-recorded.db
