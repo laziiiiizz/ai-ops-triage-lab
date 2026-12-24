@@ -68,6 +68,8 @@ Before this change, anyone who could reach 127.0.0.1:8000 could open cases, trig
 - session idle and absolute expiry;
 - ID rotation and logout revocation;
 - the approver taken from the session;
+- the person who opened a case cannot approve it;
+- pages show only the controls the role may use;
 - four-eyes refusal.
 
 Mutants are run against the matrix and the session checks.

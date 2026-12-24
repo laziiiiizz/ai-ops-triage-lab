@@ -8,7 +8,7 @@ One SQLite file holds everything. Tickets are not stored: they stay in the data 
 
 | Table | One row is | Can change? | Defined in |
 |---|---|---|---|
-| `cases` | A ticket opened for review: action, tier, who asked, policy version, digest, review deadline | No | `src/triage/casestore.py` |
+| `cases` | A ticket opened for review: action, tier, the proposing model, the person who opened it, policy version, digest, review deadline | No | `src/triage/casestore.py` |
 | `approvals` | The single decision on a case: approver, verdict, reason, token hash | No | `src/triage/casestore.py` |
 | `audit_log` | One event on a case, linked to the previous one by hash | No | `src/triage/casestore.py` |
 | `active_cases` | A ticket that has a case waiting for a reviewer | Yes, it is an index | `src/triage/casestore.py` |
@@ -30,7 +30,7 @@ The workflow checks these first. The database repeats them, so a bug in the Pyth
 |---|---|---|
 | Decisions and the trail cannot be edited or deleted | Triggers | `test_casestore.py::test_rows_are_append_only` |
 | One decision per case, and a review token works once | Primary key and unique token hash | `test_casestore.py::test_one_decision_per_case_and_tokens_are_single_use` |
-| Nobody approves their own request; tier 2 can only be rejected | Trigger on `approvals` | `test_casestore.py::test_database_repeats_review_rules` |
+| Neither the model nor the person who opened a case approves it; tier 2 can only be rejected | Triggers on `approvals` | `test_casestore.py::test_database_repeats_review_rules`, `test_casestore.py::test_a_store_from_before_openers_refuses_the_opener_after_migration` |
 | No decision after the review deadline | Trigger on `approvals` | `test_casestore.py::test_database_refuses_decisions_after_the_window` |
 | An action is never stored below its policy tier | Trigger on `cases` | `test_casestore.py::test_action_cannot_be_stored_below_its_policy_tier` |
 | Execution states move only along the allowed steps | Trigger on `execution_events` | `test_execution.py::test_database_enforces_the_transition_table` |

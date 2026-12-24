@@ -16,7 +16,7 @@ A reviewer's approval and the simulated action it allows are both security-relev
   - the authorization has not been consumed.
 
   It then consumes the authorization atomically before the effect.
-- **Uncertain outcomes** (a lease expires mid-run) are settled by `recover_stale` and `reconcile` reading the target, never by retrying an action that may have completed.
+- **Uncertain outcomes** (a lease expires mid-run) are settled by `recover_stale` and `reconcile` reading the target, never by retrying an action that may have completed. A run still `PENDING` when its authorization runs out is marked `FAILED` by `recover_stale`; it never started, so no effect can exist.
 
 ## Alternatives
 
