@@ -23,6 +23,17 @@ _TIER_RULE = " ".join(
     for a, t in ACTION_TIER.items()
 )
 
+# Opener for cases started by a program (batch, alert intake) rather than a signed-in person
+SERVICE_OPENER = "service:intake"
+# Created after the column migration so stores from before openers were recorded get it too
+_OPENER_RULE = """
+CREATE TRIGGER IF NOT EXISTS approvals_not_opener BEFORE INSERT ON approvals
+BEGIN
+    SELECT RAISE(ABORT, 'self-approval')
+    WHERE NEW.approver = (SELECT opened_by FROM cases WHERE request_id = NEW.request_id);
+END
+"""
+
 SCHEMA_TEMPLATE = """
 PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS cases (
@@ -31,6 +42,7 @@ CREATE TABLE IF NOT EXISTS cases (
     action         TEXT CHECK (action IS NULL OR action IN (__ACTIONS__)),
     tier           INTEGER CHECK (tier IS NULL OR tier IN (0, 1, 2)),
     requested_by   TEXT NOT NULL,
+    opened_by      TEXT NOT NULL,
     policy_version TEXT NOT NULL CHECK (length(policy_version) = 64),
     case_digest    TEXT NOT NULL CHECK (length(case_digest) = 64),
     flagged        INTEGER NOT NULL CHECK (flagged IN (0, 1)),
@@ -120,6 +132,7 @@ class Case:
     flagged: bool
     created_at: str
     expires_at: str | None = None
+    opened_by: str = SERVICE_OPENER
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,6 +163,11 @@ class CaseStore:
         columns = {r[1] for r in self._db.execute("PRAGMA table_info(cases)")}
         if "expires_at" not in columns:  # stores created before review windows existed
             self._db.execute("ALTER TABLE cases ADD COLUMN expires_at TEXT")
+        if "opened_by" not in columns:  # stores created before openers were recorded
+            self._db.execute(
+                f"ALTER TABLE cases ADD COLUMN opened_by TEXT NOT NULL DEFAULT '{SERVICE_OPENER}'"
+            )
+        self._db.execute(_OPENER_RULE)
         self._db.execute(_BACKFILL_ACTIVE)
         for table in _APPEND_ONLY:
             for op in ("UPDATE", "DELETE"):
@@ -211,8 +229,8 @@ class CaseStore:
             with self._tx() as db:
                 db.execute(
                     "INSERT INTO cases (request_id, ticket_id, action, tier, requested_by, "
-                    "policy_version, case_digest, flagged, created_at, expires_at) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "policy_version, case_digest, flagged, created_at, expires_at, opened_by) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (
                         case.request_id,
                         case.ticket_id,
@@ -224,6 +242,7 @@ class CaseStore:
                         int(case.flagged),
                         case.created_at,
                         case.expires_at,
+                        case.opened_by,
                     ),
                 )
                 if case.expires_at is not None:  # waits for a reviewer: claim the ticket

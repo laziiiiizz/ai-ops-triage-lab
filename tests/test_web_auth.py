@@ -339,8 +339,8 @@ def test_logout_revokes_the_session_on_the_server(
 def test_the_approver_is_the_signed_in_reviewer_not_the_form_field(
     make_client: Callable[[], TestClient], clock: Clock, db: Path
 ) -> None:
+    rid = _open(_signed_in(make_client, LEE, clock))
     sam = _signed_in(make_client, SAM, clock)
-    rid = _open(sam)
     # Dana's valid token, sent from Sam's session with approver=Dana in the form
     assert "refused" in _decide(sam, db, rid, DANA, clock)
     assert _approver_rows(db) == []
@@ -348,11 +348,42 @@ def test_the_approver_is_the_signed_in_reviewer_not_the_form_field(
     assert _approver_rows(db) == [SAM]
 
 
+@pytest.mark.parametrize(
+    ("who", "shown"),
+    [
+        (LEE, {"Open case"}),
+        (DANA, {"Open case", "Deciding as"}),
+        (SAM, {"Open case", "Deciding as", "Expire overdue cases"}),
+        (RITA, set()),
+    ],
+)
+def test_pages_offer_only_the_controls_the_role_may_use(
+    make_client: Callable[[], TestClient], clock: Clock, who: str, shown: set[str]
+) -> None:
+    rid = _open(_signed_in(make_client, LEE, clock))
+    client = _signed_in(make_client, who, clock)
+    html = client.get("/").text + client.get(f"/cases/{rid}").text
+    controls = {"Open case", "Deciding as", "Expire overdue cases"}
+    assert {c for c in controls if c in html} == shown
+
+
+def test_whoever_opened_a_case_may_not_approve_it(
+    make_client: Callable[[], TestClient], clock: Clock, db: Path
+) -> None:
+    sam = _signed_in(make_client, SAM, clock)
+    rid = _open(sam)
+    assert "self_approval" in _decide(sam, db, rid, SAM, clock)
+    assert _approver_rows(db) == []
+    dana = _signed_in(make_client, DANA, clock)
+    assert "authorized, not executed" in _decide(dana, db, rid, DANA, clock)
+    assert _approver_rows(db) == [DANA]
+
+
 def test_the_approver_may_not_trigger_execution(
     make_client: Callable[[], TestClient], clock: Clock, db: Path
 ) -> None:
+    rid = _open(_signed_in(make_client, LEE, clock))
     dana = _signed_in(make_client, DANA, clock)
-    rid = _open(dana)
     assert "authorized, not executed" in _decide(dana, db, rid, DANA, clock)
     blocked = dana.post(f"/cases/{rid}/execute", data={"csrf": _csrf(dana, "/")})
     assert blocked.status_code == 403

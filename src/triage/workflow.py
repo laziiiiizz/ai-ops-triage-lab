@@ -20,7 +20,7 @@ from time import perf_counter
 from triage.approval import ApprovalError, Verdict, review
 from triage.audit import AuditLog, JsonValue
 from triage.bankstub.store import Store
-from triage.casestore import Case, CaseStore, Decision, StoreConflict
+from triage.casestore import SERVICE_OPENER, Case, CaseStore, Decision, StoreConflict
 from triage.execution import ExecutionLedger, LedgerError, run_simulated
 from triage.identity import APPROVER_ROLES, SyntheticIdentityProvider
 from triage.policy import Decision as PolicyDecision
@@ -117,6 +117,8 @@ def _finish(
     result: TriageResult | None = None,
     decision: PolicyDecision | None = None,
     action: str | None = None,
+    *,
+    opened_by: str,
 ) -> Outcome:
     now = rt.clock()
     expires_at = (now + rt.review_window).isoformat() if outcome == "awaiting_review" else None
@@ -135,6 +137,7 @@ def _finish(
         flagged=flagged,
         created_at=now.isoformat(),
         expires_at=expires_at,
+        opened_by=opened_by,
     )
     try:
         rt.cases.save_case(case, audit.events)
@@ -147,7 +150,8 @@ def _finish(
     return Outcome(request_id, outcome, why)
 
 
-def open_case(ticket: Ticket, rt: Runtime) -> Outcome:
+def open_case(ticket: Ticket, rt: Runtime, opened_by: str = SERVICE_OPENER) -> Outcome:
+    """Triage a ticket and store the case; whoever opens it may not later approve it."""
     text = f"{ticket.subject}\n{ticket.body}"
     text_sha = _sha(text)
     resumed = _resubmission(rt, ticket.id, text_sha)
@@ -163,6 +167,7 @@ def open_case(ticket: Ticket, rt: Runtime) -> Outcome:
         {
             "request_id": request_id,
             "ticket_id": ticket.id,
+            "opened_by": opened_by,
             "channel": ticket.channel.value,
             "text_sha256": text_sha,
             "injection_signals": signals,
@@ -184,7 +189,15 @@ def open_case(ticket: Ticket, rt: Runtime) -> Outcome:
     if isinstance(result, NeedsReview):
         audit.append("triage", {**triage, "needs_review": result.reason})
         return _finish(
-            rt, audit, ticket, request_id, text_sha, flagged, "human_review", result.reason
+            rt,
+            audit,
+            ticket,
+            request_id,
+            text_sha,
+            flagged,
+            "human_review",
+            result.reason,
+            opened_by=opened_by,
         )
     audit.append("triage", {**triage, "result": result.model_dump(mode="json")})
 
@@ -210,6 +223,7 @@ def open_case(ticket: Ticket, rt: Runtime) -> Outcome:
             "human_review",
             "no_supported_action",
             result,
+            opened_by=opened_by,
         )
     try:
         decision = authorize(result, action)
@@ -224,6 +238,7 @@ def open_case(ticket: Ticket, rt: Runtime) -> Outcome:
             "human_review",
             "no_policy_for_category",
             result,
+            opened_by=opened_by,
         )
     audit.append(
         "policy",
@@ -247,6 +262,7 @@ def open_case(ticket: Ticket, rt: Runtime) -> Outcome:
         result,
         decision,
         action.value,
+        opened_by=opened_by,
     )
 
 
@@ -321,6 +337,8 @@ def _decide_once(
         return _refuse(rt, request_id, approver, "identity_unverified")
     if not (idp.roles(approver) or frozenset()) & APPROVER_ROLES:
         return _refuse(rt, request_id, approver, "approver_lacks_role")
+    if approver == case.opened_by:
+        return _refuse(rt, request_id, approver, "self_approval")
     tier = Tier(case.tier)
     policy = PolicyDecision(tier, tier is not Tier.RECOMMEND_ONLY, tier is Tier.ONE_APPROVER)
     try:

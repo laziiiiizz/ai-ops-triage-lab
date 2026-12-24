@@ -157,7 +157,12 @@ def create_app(
     def page(request: Request, name: str, code: int = 200, **values: object) -> HTMLResponse:
         token = request.cookies.get(CSRF_COOKIE) or secrets.token_urlsafe(32)
         principal = getattr(request.state, "principal", None)
-        html = _TEMPLATES.get_template(name).render(csrf=token, principal=principal, **values)
+        held = (idp.roles(principal) or frozenset()) if principal else frozenset()
+        # Hides controls the role cannot use; the route checks still decide
+        can = frozenset(p for p, roles in PERMISSION_ROLES.items() if held & roles)
+        html = _TEMPLATES.get_template(name).render(
+            csrf=token, principal=principal, can=can, **values
+        )
         response = HTMLResponse(html, status_code=code)
         response.set_cookie(CSRF_COOKIE, token, httponly=True, samesite="strict", path="/")
         return response
@@ -274,7 +279,7 @@ def create_app(
         except LookupError:
             return page(request, "error.html", 404, error="unknown_ticket")
         with runtime() as (rt, _):
-            out = open_case(ticket, rt)
+            out = open_case(ticket, rt, opened_by=str(request.state.principal))
         return RedirectResponse(f"/cases/{out.request_id}", status_code=303)
 
     @app.get("/cases/{rid}", response_class=HTMLResponse)

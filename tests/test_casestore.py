@@ -78,6 +78,7 @@ def test_rows_are_append_only(store: CaseStore, path: Path, table: str, sql: str
         (_case(tier=0, action="lookup"), _decision(), "decision_refused"),
         (_case(tier=None, action=None), _decision(), "decision_refused"),
         (_case(), _decision(who="model:triage"), "decision_refused"),
+        (dataclasses.replace(_case(), opened_by="human:dana"), _decision(), "decision_refused"),
     ],
 )
 def test_database_repeats_review_rules(
@@ -226,6 +227,22 @@ def test_store_created_before_windows_is_migrated(path: Path) -> None:
     s.close()
     cols = {r[1] for r in sqlite3.connect(path).execute("PRAGMA table_info(cases)")}
     assert "expires_at" in cols
+
+
+def test_a_store_from_before_openers_refuses_the_opener_after_migration(path: Path) -> None:
+    store = CaseStore(path)
+    store.close()
+    raw = sqlite3.connect(path)
+    raw.execute("DROP TRIGGER approvals_not_opener")
+    raw.execute("ALTER TABLE cases DROP COLUMN opened_by")
+    raw.commit()
+    raw.close()
+    store = CaseStore(path)
+    store.save_case(dataclasses.replace(_case(), opened_by="human:dana"), ())
+    with pytest.raises(StoreConflict):
+        store.record_decision(_decision(), ())
+    assert store.decision("a" * 32) is None
+    store.close()
 
 
 @pytest.mark.parametrize(

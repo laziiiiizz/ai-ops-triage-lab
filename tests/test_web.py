@@ -22,6 +22,7 @@ from triage.web.app import BODY_LIMIT, check_bind_host, create_app
 IDP = SyntheticIdentityProvider(secrets.token_bytes(32), load_directory())
 APPROVER = "human:dana.reviewer"
 EXECUTOR = "human:sam.lead"
+OPENER = "human:lee.analyst"
 REASON = "Checked the payment record against the runbook steps."
 CSRF = re.compile(r'name="csrf" value="([^"]+)"')
 
@@ -131,7 +132,7 @@ def test_unknown_ticket_is_refused_and_input_is_never_echoed_raw(client: TestCli
 def test_approve_then_execute_once_through_the_ui(
     client: TestClient, signed_in: Callable[[str], TestClient], db: Path
 ) -> None:
-    rid = _open(client, "T-901")
+    rid = _open(signed_in(OPENER), "T-901")
     page = client.get(f"/cases/{rid}").text
     assert "chain verified" in page
     assert 'value="approve"' in page
@@ -156,9 +157,9 @@ def test_forged_token_is_refused_and_nothing_is_decided(client: TestClient, db: 
 
 
 def test_tier_two_case_offers_no_approve_and_the_server_refuses_one(
-    client: TestClient, db: Path
+    client: TestClient, signed_in: Callable[[str], TestClient], db: Path
 ) -> None:
-    rid = _open(client, "T-903")
+    rid = _open(signed_in(OPENER), "T-903")
     page = client.get(f"/cases/{rid}").text
     assert 'value="approve"' not in page
     assert 'value="reject"' in page
@@ -174,8 +175,10 @@ def test_markup_in_the_case_id_path_is_not_reflected_raw(client: TestClient) -> 
     assert "&lt;img src=x" in resp.text
 
 
-def test_markup_in_a_reason_is_escaped_on_the_case_page(client: TestClient, db: Path) -> None:
-    rid = _open(client, "T-901")
+def test_markup_in_a_reason_is_escaped_on_the_case_page(
+    client: TestClient, signed_in: Callable[[str], TestClient], db: Path
+) -> None:
+    rid = _open(signed_in(OPENER), "T-901")
     reason = "Not a match <script>alert(1)</script> here."
     form = {
         "csrf": _csrf(client, f"/cases/{rid}"),
