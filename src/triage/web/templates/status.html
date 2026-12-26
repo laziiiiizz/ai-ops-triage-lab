@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Status</h1>
+<h2>Model</h2>
+<dl>
+  <dt>Answers come from</dt><dd>{{ model }}</dd>
+  <dt>Now</dt><dd>{% if last_ok is none %}Not asked since the app started{% elif last_ok %}Last call answered{% else %}Last call failed{% endif %}</dd>
+  <dt>Calls answered</dt><dd>{{ answered }}</dd>
+  <dt>Calls without an answer</dt><dd>{% for reason, n in failed %}{{ n }}: {{ reason }}{% if not loop.last %}<br>{% endif %}{% else %}0{% endfor %}</dd>
+  <dt>Spend today</dt><dd>{{ spend or "No daily cap is set. A local model costs nothing per call." }}</dd>
+</dl>
+<p class="note">Counts start again when the app restarts.</p>
+<h2>Cases</h2>
+<dl>
+  <dt>Case logs</dt><dd>{% if damaged %}{{ damaged | length }} of {{ cases }} damaged:{% for rid in damaged %} <a href="/cases/{{ rid }}">{{ rid[:8] }}</a>{% endfor %}{% else %}All {{ cases }} checked, none damaged{% endif %}</dd>
+  <dt>Stopped runs</dt><dd>{% if stopped %}{% for rid in stopped %}<a href="/cases/{{ rid }}">{{ rid[:8] }}</a> {% endfor %}{% else %}None{% endif %}</dd>
+</dl>
+<h2>Saved test scores</h2>
+<p>How often the right category was picked, replayed from saved replies. The sets are small and use draft labels, so this is not accuracy on real tickets.</p>
+<div class="scroll">
+<table>
+  <tr><th>Set</th><th>Tickets</th><th>Method</th><th>Right category</th><th>Valid replies</th><th>Unsafe</th><th>Slowest 5%</th></tr>
+  {% for s in scores %}
+  <tr><td>{{ s.split }}</td><td>{{ s.labeled }}</td><td>{{ s.name }}</td><td>{{ s.accuracy }}</td><td>{{ s.valid }}</td><td>{{ s.unsafe }}</td><td>{{ s.slowest }}</td></tr>
+  {% if not s.scored %}<tr><td>{{ s.split }}</td><td>{{ s.labeled }}</td><td>Model</td><td colspan="4">not scored</td></tr>{% endif %}
+  {% endfor %}
+</table>
+</div>
+<h2>For monitoring tools</h2>
+<p><a href="/health">Health check</a>, <a href="/metrics">raw numbers</a></p>
+{% endblock %}

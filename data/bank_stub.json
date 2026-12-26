@@ -20,6 +20,10 @@
       {"transactionId": "TXN-0005", "postedAt": "2026-11-30T15:12:00Z", "amount": "-4980.00", "currency": "USD", "direction": "DEBIT", "description": "Wire PMT-5521"},
       {"transactionId": "TXN-0004", "postedAt": "2026-11-30T15:10:00Z", "amount": "-4980.00", "currency": "USD", "direction": "DEBIT", "description": "Wire PMT-5520"}
     ],
-    "ACC-1003": []
+    "ACC-1003": [],
+    "ACC-1004": [
+      {"transactionId": "TXN-0007", "postedAt": "2026-12-02T09:30:00Z", "amount": "-3125.00", "currency": "USD", "direction": "DEBIT", "description": "Wire PMT-7450"},
+      {"transactionId": "TXN-0006", "postedAt": "2026-12-01T10:00:00Z", "amount": "5400.00", "currency": "USD", "direction": "CREDIT", "description": "Incoming transfer"}
+    ]
   }
 }

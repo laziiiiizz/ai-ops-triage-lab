@@ -27,6 +27,77 @@ _RUN_TEXT = {
 }
 
 
+# Shown with the code, so the page and the case log can be matched
+REFUSALS: Mapping[str, str] = {
+    "already_consumed": "This approval was already used. One approval runs once.",
+    "already_decided": "Someone already decided this case. A decision is final.",
+    "approver_lacks_role": "Your role may not decide cases.",
+    "approver_not_human": "Only a person may decide a case.",
+    "audit_conflict": "Someone else changed this case at the same moment. Open it and try again.",
+    "authorization_expired": "The approval ran out after 15 minutes. Open the ticket again.",
+    "body_too_large": "The form is too long. Shorten the reason and send it again.",
+    "case_rejected": "The case could not be stored.",
+    "csrf": "The page is out of date. Go back to the queue and try again.",
+    "decision_refused": "The database refused this decision.",
+    "duplicate_active_case": "This ticket already has a case waiting for a decision.",
+    "effect_missing": "The run reported success but left no result, so it was not accepted.",
+    "executor_not_service": "Only the app's own service account may run an action.",
+    "expired": "The review time ran out. Open the ticket again.",
+    "forbidden": "Your role may not do this.",
+    "four_eyes": "You approved this case, so someone else has to run it.",
+    "identity_unverified": "The token does not match you, this case, the verdict and the exact "
+    "reason, or it ran out. Get a new token and use the same words.",
+    "invalid_transition": "The run already moved on. Open the case to see where it is.",
+    "naive_time": "The app's clock gave a time without a time zone.",
+    "no_review_for_tier0": "This case needs no decision.",
+    "not_approved": "This case is not approved, so nothing can run.",
+    "not_consumed": "This case has no run.",
+    "not_executable": "The app never runs this kind of action. A person does it outside the app.",
+    "not_found": "There is no page at this address.",
+    "not_in_progress": "The run is no longer in progress.",
+    "not_reviewable": "This case is not waiting for a decision.",
+    "not_unknown": "The result of this run is already known.",
+    "params_changed": "The case is not the one that was approved. Open the ticket again.",
+    "policy_changed": "The rules changed after this case was opened. Open the ticket again.",
+    "reason_length": "The reason is too short or too long. Write at least 10 characters.",
+    "self_approval": "You opened this case, so someone else has to decide it.",
+    "sign_in_failed": "The token is wrong, already used, or older than 10 minutes. Get a new one.",
+    "sign_in_required": "Your session ended. Sign in again.",
+    "store_busy": "The database is busy. Nothing was changed. Try again in a moment.",
+    "ticket_changed_while_active": "This ticket's text changed while its case is still waiting. "
+    "Decide the waiting case first.",
+    "tier2_reject_only": "This case can only be rejected. The app never does this kind of action.",
+    "token_reused": "This token was already used. Get a new one.",
+    "unknown_case": "There is no case with this number.",
+    "unknown_ticket": "There is no ticket with this number.",
+    "unknown_verdict": "Choose approve or reject.",
+    "wrong_executor": "Another service account owns this run.",
+}
+REVIEW_REASONS: Mapping[str, str] = {
+    "budget_exceeded": "the daily spend cap is used up",
+    "duplicate_keys": "the reply named the same field twice",
+    "invalid_json": "the reply was not in the required format",
+    "prompt_too_large": "the ticket is too long for the model",
+    "provider_bad_response": "the model server sent something unreadable",
+    "provider_http_error": "the model server reported an error",
+    "provider_incomplete": "the reply was not finished",
+    "provider_no_recording": "there is no recorded reply for this ticket",
+    "provider_oversize": "the reply was too long",
+    "provider_timeout": "the model took too long",
+    "provider_truncated": "the reply was cut off",
+    "provider_unreachable": "the model server is not running",
+    "schema": "the reply had missing, extra or wrong fields",
+    "too_large": "the reply was too long",
+    "unknown_category": "the reply named a category that does not exist",
+}
+_OUTCOMES = {
+    AUTHORIZED: "Approved. Nothing has run yet",
+    "succeeded": "Done. The simulated action ran once",
+    "rejected": "Rejected. Nothing will run",
+    "failed": "The run failed. Nothing was done",
+}
+
+
 @dataclass(frozen=True, slots=True)
 class CaseView:
     subject: str | None
@@ -37,7 +108,8 @@ class CaseView:
     summary: str | None
     missing: tuple[str, ...]
     payments: tuple[str, ...]
-    runbook: Runbook | None
+    transactions: tuple[Mapping[str, Any], ...]
+    runbooks: tuple[Runbook, ...]
     action: str | None
     why: str | None
 
@@ -55,6 +127,14 @@ def when(stamp: str | None) -> str:
         return datetime.fromisoformat(stamp).astimezone(UTC).strftime("%d %b %Y, %H:%M UTC")
     except (ValueError, OverflowError):
         return stamp
+
+
+def refusal(code: str) -> str:
+    return REFUSALS.get(code, "The app refused this.")
+
+
+def outcome_text(outcome: str) -> str:
+    return _OUTCOMES.get(outcome, words(outcome))
 
 
 def overdue(case: Case, now: datetime) -> bool:
@@ -102,9 +182,10 @@ def case_view(
         data.setdefault(e.kind, e.data)
     result: Mapping[str, Any] = data.get("triage", {}).get("result") or {}
     found: Mapping[str, Any] = data.get("retrieval", {})
-    top = next(iter(found.get("runbooks", ())), None)
+    by_id = {r.id: r for r in runbooks}
     same = ticket is not None and _digest(ticket) == data.get("intake", {}).get("text_sha256")
     category = result.get("category")
+    lookup = data.get("lookup", {})
     return CaseView(
         subject=redact_pii(ticket.subject).text if ticket and same else None,
         body=redact_pii(ticket.body).text if ticket and same else None,
@@ -113,10 +194,9 @@ def case_view(
         confidence=result.get("confidence"),
         summary=result.get("summary"),
         missing=tuple(result.get("missing_info", ())),
-        payments=tuple(
-            f"{p['payment_ref']}: {p['status']}" for p in data.get("lookup", {}).get("payments", ())
-        ),
-        runbook=next((r for r in runbooks if r.id == top), None),
+        payments=tuple(f"{p['payment_ref']}: {p['status']}" for p in lookup.get("payments", ())),
+        transactions=tuple(lookup.get("transactions", ())),
+        runbooks=tuple(by_id[i] for i in found.get("runbooks", ()) if i in by_id),
         action=words(case.action) if case.action else None,
         why=_why(case, category, found, data),
     )
@@ -138,7 +218,7 @@ def _why(
         return "The ticket contains text that tries to steer the model."
     if category is None:
         reason = data.get("triage", {}).get("needs_review", "unknown")
-        return f"The model gave no usable answer ({reason})."
+        return f"The model gave no usable answer: {REVIEW_REASONS.get(reason, reason)}."
     if case.action is None:
         return "There is no standard next step for this kind of request."
     if case.tier == Tier.ONE_APPROVER:

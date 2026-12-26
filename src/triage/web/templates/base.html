@@ -11,6 +11,9 @@
   <nav>
     <a class="home" href="/">AI Ops triage</a>
     {% if principal %}
+    <a href="/">Queue</a>
+    <a href="/status">Status</a>
+    <a href="/features">Features</a>
     <span>Signed in as {{ principal }}</span>
     <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="plain" type="submit">Sign out</button></form>
     {% else %}<a href="/login">Sign in</a>{% endif %}

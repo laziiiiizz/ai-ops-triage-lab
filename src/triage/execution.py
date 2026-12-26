@@ -18,6 +18,7 @@ from pathlib import Path
 
 AUTHORIZATION_WINDOW = timedelta(minutes=15)
 LEASE = timedelta(minutes=5)
+RECOVERY = "service:recovery"
 _EXECUTOR = re.compile(r"^service:[a-z0-9][a-z0-9._-]{0,63}$")
 
 
@@ -287,7 +288,31 @@ class ExecutionLedger:
                 raise LedgerError("effect_missing")
             self._append(db, request_id, to, at, actor, "")
 
-    def recover_stale(self, at: datetime, actor: str = "service:recovery") -> list[str]:
+    def stopped(self, at: datetime) -> list[str]:
+        """Runs that recovery would settle now: past the lease or authorization, or UNKNOWN."""
+        _aware(at)
+        rows = self._db.execute(
+            "SELECT x.request_id, x.authorized_until, e.state, e.at FROM executions x "
+            "JOIN execution_events e USING (request_id) WHERE e.seq = ("
+            "SELECT max(seq) FROM execution_events WHERE request_id = x.request_id) "
+            "ORDER BY x.request_id"
+        ).fetchall()
+        return [
+            rid
+            for rid, until, state, since in rows
+            if state == S.UNKNOWN.value
+            or (state == S.PENDING.value and at > datetime.fromisoformat(until))
+            or (state == S.IN_PROGRESS.value and at > datetime.fromisoformat(since) + LEASE)
+        ]
+
+    def last_actor(self, request_id: str) -> str | None:
+        row = self._db.execute(
+            "SELECT actor FROM execution_events WHERE request_id = ? ORDER BY seq DESC LIMIT 1",
+            (request_id,),
+        ).fetchone()
+        return None if row is None else str(row[0])
+
+    def recover_stale(self, at: datetime, actor: str = RECOVERY) -> list[str]:
         """Runs left IN_PROGRESS past their lease become UNKNOWN and are returned for reconcile.
         Runs still PENDING past their authorization become FAILED: they never started, so no
         effect can exist."""
@@ -325,9 +350,7 @@ class ExecutionLedger:
                 if at > datetime.fromisoformat(until):
                     self._append(db, rid, S.FAILED, at, actor, "authorization_expired")
 
-    def reconcile(
-        self, request_id: str, *, at: datetime, actor: str = "service:recovery"
-    ) -> ExecState:
+    def reconcile(self, request_id: str, *, at: datetime, actor: str = RECOVERY) -> ExecState:
         """Resolve UNKNOWN by reading the target, never by sending the action again."""
         if self.state(request_id) is not S.UNKNOWN:
             raise LedgerError("not_unknown")

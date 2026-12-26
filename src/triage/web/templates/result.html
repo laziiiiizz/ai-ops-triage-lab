@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% block main %}
-<h1>Result: {{ outcome }}{% if why %} ({{ why }}){% endif %}</h1>
-{% if rid %}<p><a href="/cases/{{ rid }}">Back to the case</a></p>{% endif %}
+<h1>{{ text }}</h1>
+<p class="note">Result: {{ outcome }}{% if why %} ({{ why }}){% endif %}</p>
+{% if unrecorded %}<p class="why">The result could not be written to the case log of {{ unrecorded | join(", ") }}. The run list still has it.</p>{% endif %}
+<p>{% if rid %}<a href="/cases/{{ rid }}">Back to the case</a>{% else %}<a href="/">Back to the queue</a>{% endif %}</p>
 {% endblock %}

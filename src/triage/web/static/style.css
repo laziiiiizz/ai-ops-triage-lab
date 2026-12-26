@@ -24,11 +24,13 @@ main { padding-top: 1.5rem; padding-bottom: 3rem; }
 
 h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 .75rem; }
 h2 { font-size: 1.15rem; margin: 2rem 0 .5rem; }
+h3 { font-size: 1rem; margin: 1.25rem 0 .4rem; }
 a { color: var(--accent); }
 p { max-width: 70ch; }
 
 .bar { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin-bottom: 1.25rem; }
-.bar select { max-width: 24rem; }
+.bar form { max-width: 100%; }
+.bar select { max-width: min(24rem, 100%); }
 .scroll { overflow-x: auto; }
 
 table { width: 100%; border-collapse: collapse; }
@@ -36,6 +38,7 @@ th, td { padding: .55rem .75rem .55rem 0; text-align: left; vertical-align: top;
 th { font-size: .875rem; color: var(--soft); }
 
 .status {
+  white-space: nowrap;
   display: inline-block;
   padding: .1rem .5rem;
   border: 1px solid var(--line);
@@ -43,6 +46,10 @@ th { font-size: .875rem; color: var(--soft); }
   background: var(--panel);
   font-weight: 600;
 }
+
+details { margin-bottom: .4rem; }
+summary { cursor: pointer; }
+.drawing { width: 100%; min-width: 60rem; height: auto; }
 
 .why { font-size: 1.05rem; font-weight: 600; }
 .note { font-size: .875rem; color: var(--soft); }

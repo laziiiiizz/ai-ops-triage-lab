@@ -1,4 +1,6 @@
 {% extends "base.html" %}
 {% block main %}
-<h1>Refused: {{ error }}</h1>
+<h1>{{ text }}</h1>
+<p class="note">Refused: {{ error }}</p>
+<p>{% if principal %}<a href="/">Back to the queue</a>{% else %}<a href="/login">Go to sign in</a>{% endif %}</p>
 {% endblock %}

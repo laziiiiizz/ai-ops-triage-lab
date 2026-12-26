@@ -207,6 +207,33 @@ def _load(split: str) -> tuple[tuple[Ticket, ...], tuple[Runbook, ...]]:
     return split_tickets(loaded.tickets, manifest, split), runbooks
 
 
+@dataclass(frozen=True, slots=True)
+class SavedScore:
+    split: str
+    labeled: int
+    model: str | None
+    rows: tuple[Row, ...]
+
+
+def saved_scores(recordings: Path = RECORDINGS_PATH) -> list[SavedScore]:
+    """Scores of the replies in the repo; model is None where no usable run is recorded."""
+    stored = json.loads(recordings.read_text(encoding="utf-8")) if recordings.exists() else {}
+    scores = []
+    for split in ("dev", "pilot", HELPDESK):
+        tickets, runbooks = _load(split)
+        labeled = sum(t.expected_category is not None for t in tickets)
+        entry = stored.get(split)
+        try:
+            rows = compare(tickets, runbooks, entry["replies"]) if entry else None
+        except RecordingError:
+            rows = None
+        if entry is None or rows is None:
+            scores.append(SavedScore(split, labeled, None, (baseline(tickets, runbooks),)))
+        else:
+            scores.append(SavedScore(split, labeled, entry["model"], tuple(rows)))
+    return scores
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter

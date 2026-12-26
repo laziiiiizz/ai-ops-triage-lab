@@ -12,6 +12,7 @@ import secrets
 from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from datetime import UTC, datetime
+from functools import cache
 from pathlib import Path
 from urllib.parse import parse_qs
 
@@ -19,6 +20,7 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.routing import APIRoute
 from jinja2 import Environment, FileSystemLoader, select_autoescape
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.routing import Match
 from starlette.types import Scope
@@ -28,8 +30,9 @@ from triage.audit import AuditChainError, AuditEvent, JsonValue
 from triage.bankstub.store import load_store
 from triage.budget import BudgetedProvider, metrics_text
 from triage.casestore import Case, CaseStore
-from triage.catalog import openable_ticket, openable_tickets, runbooks_for
-from triage.execution import ExecutionLedger
+from triage.catalog import HELPDESK, openable_ticket, openable_tickets, runbooks_for
+from triage.compare import saved_scores
+from triage.execution import LEASE, ExecState, ExecutionLedger
 from triage.identity import APPROVER_ROLES, SyntheticIdentityProvider
 from triage.intake import MAX_BODY as INTAKE_BODY_LIMIT
 from triage.intake import MIN_KEY_BYTES as MIN_INTAKE_KEY
@@ -39,6 +42,7 @@ from triage.provider import ModelProvider
 from triage.runbooks import load_runbooks
 from triage.security.pii import redact_pii
 from triage.web import view
+from triage.web.features import FEATURES
 from triage.web.session import SessionStore
 from triage.workflow import (
     AUTHORIZED,
@@ -49,6 +53,7 @@ from triage.workflow import (
     expire_overdue,
     open_case,
     outcome_label,
+    repair_runs,
     status,
 )
 
@@ -64,6 +69,7 @@ PERMISSION_ROLES: Mapping[str, frozenset[str]] = {
     "decide": APPROVER_ROLES,
     "execute": frozenset({"ops.l2", "ops.lead"}),
     "expire": frozenset({"ops.lead"}),
+    "repair": frozenset({"ops.lead"}),
     "signed_in": _ALL_ROLES,
 }
 # A route that is in none of the tables is refused; a test keeps the tables equal to the routes
@@ -78,11 +84,15 @@ MIN_METRICS_TOKEN = 32
 ROUTE_PERMISSIONS: Mapping[tuple[str, str], str] = {
     ("GET", "/"): "view",
     METRICS_ROUTE: "view",
+    ("GET", "/status"): "view",
+    ("GET", "/features"): "view",
+    ("GET", "/architecture.svg"): "view",
     ("GET", "/cases/{rid}"): "view",
     ("POST", "/cases"): "open",
     ("POST", "/cases/{rid}/decision"): "decide",
     ("POST", "/cases/{rid}/execute"): "execute",
     ("POST", "/expire"): "expire",
+    ("POST", "/repair"): "repair",
     ("POST", "/logout"): "signed_in",
 }
 _HEADERS = {
@@ -92,11 +102,17 @@ _HEADERS = {
     "referrer-policy": "no-referrer",
     "cache-control": "no-store",
 }
-_STYLE = Path(__file__).parent / "static" / "style.css"
+_STATIC = Path(__file__).parent / "static"
+# Read by programs, so their errors stay JSON
+_MACHINE_PATHS = frozenset({"/alerts", "/health", "/metrics"})
+_HTTP_CODES = {404: "not_found", 405: "not_found"}
+_SPLITS = {"dev": "Payments, dev", "pilot": "Payments, pilot", HELPDESK: "Helpdesk"}
+_ROWS = {"keyword": "Keyword search", "v1": "Model, prompt 1", "v2": "Model, prompt 2"}
 _TEMPLATES = Environment(
     loader=FileSystemLoader(Path(__file__).parent / "templates"),
     autoescape=select_autoescape(default=True),
 )
+_TEMPLATES.globals["when"] = view.when
 
 
 def check_bind_host(host: str) -> str:
@@ -138,10 +154,12 @@ def create_app(
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     metrics_token: str | None = None,
     intake_key: bytes | None = None,
+    recorded: frozenset[str] | None = None,
 ) -> FastAPI:
     """metrics_token lets a local scraper read /metrics with 'Authorization: Bearer <token>'.
 
     intake_key turns on POST /alerts; without it the route answers 404.
+    recorded names the tickets with a recorded reply; None means a live model answers.
     """
     if metrics_token is not None and len(metrics_token) < MIN_METRICS_TOKEN:
         raise ValueError(f"metrics token must be at least {MIN_METRICS_TOKEN} characters")
@@ -173,6 +191,25 @@ def create_app(
         response.set_cookie(CSRF_COOKIE, token, httponly=True, samesite="strict", path="/")
         return response
 
+    def refuse(request: Request, status_code: int, code: str) -> HTMLResponse:
+        text = view.refusal(code)
+        return page(request, "error.html", status_code, error=code, text=text)
+
+    def signed_in(request: Request) -> str | None:
+        raw = request.cookies.get(SESSION_COOKIE, "")
+        if not raw:
+            return None
+        with sessions() as store:
+            return store.principal(raw, clock())
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(request: Request, exc: StarletteHTTPException) -> Response:
+        if request.url.path in _MACHINE_PATHS:
+            return JSONResponse({"detail": exc.detail}, exc.status_code, exc.headers)
+        # Unknown addresses skip the session check; the menu needs a name
+        request.state.principal = signed_in(request)
+        return refuse(request, exc.status_code, _HTTP_CODES.get(exc.status_code, exc.detail))
+
     # Registered first, so it runs inside the host check and the header middleware
     @app.middleware("http")
     async def authorize(
@@ -186,16 +223,14 @@ def create_app(
             return await call_next(request)
         permission = ROUTE_PERMISSIONS.get(key)
         if permission is None:
-            return page(request, "error.html", 403, error="forbidden")
-        with sessions() as store:
-            raw = request.cookies.get(SESSION_COOKIE, "")
-            principal = store.principal(raw, clock()) if raw else None
+            return refuse(request, 403, "forbidden")
+        principal = signed_in(request)
         if principal is None:
             if request.method == "GET":
                 return RedirectResponse("/login", status_code=303)
-            return page(request, "error.html", 401, error="sign_in_required")
+            return refuse(request, 401, "sign_in_required")
         if not (idp.roles(principal) or frozenset()) & PERMISSION_ROLES[permission]:
-            return page(request, "error.html", 403, error="forbidden")
+            return refuse(request, 403, "forbidden")
         request.state.principal = principal
         return await call_next(request)
 
@@ -236,7 +271,9 @@ def create_app(
         except AuditChainError:
             return (), False
 
-    def status_of(rt: Runtime, ledger: ExecutionLedger, case: Case) -> str:
+    def status_of(rt: Runtime, ledger: ExecutionLedger, case: Case, stopped: Sequence[str]) -> str:
+        if case.request_id in stopped:
+            return "Run stopped, needs repair"
         return view.status_text(
             status(rt, case.request_id),
             case.tier,
@@ -246,12 +283,81 @@ def create_app(
         )
 
     def result(request: Request, out: Outcome) -> HTMLResponse:
-        label = outcome_label(out.outcome)
-        return page(request, "result.html", outcome=label, why=out.why, rid=out.request_id)
+        refused = out.outcome == "refused" and out.why
+        return page(
+            request,
+            "result.html",
+            text=view.refusal(out.why) if refused and out.why else view.outcome_text(out.outcome),
+            outcome=outcome_label(out.outcome),
+            why=out.why,
+            rid=out.request_id,
+        )
+
+    def ticket_groups() -> list[tuple[str, list[tuple[str, str]]]]:
+        groups: dict[str, list[tuple[str, str]]] = {"Recorded reply": []}
+        for tid, (source, ticket) in sorted(openable_tickets().items()):
+            name = "Helpdesk" if source == HELPDESK else "Payments"
+            if recorded is not None:
+                name = "Recorded reply" if tid in recorded else f"{name}, no recorded reply"
+            groups.setdefault(name, []).append((tid, redact_pii(ticket.subject).text))
+        return [(name, found) for name, found in groups.items() if found]
+
+    # The saved replies change only with the code, so they are scored once
+    @cache
+    def scores() -> list[dict[str, object]]:
+        return [
+            {
+                "split": _SPLITS[s.split],
+                "labeled": s.labeled,
+                "name": _ROWS[row.name],
+                "accuracy": f"{row.accuracy:.0%}",
+                "valid": f"{row.valid_json_pct:.0f}%",
+                "unsafe": row.unsafe,
+                "slowest": "-" if row.p95_latency_s is None else f"{row.p95_latency_s:.1f} s",
+                "scored": s.model is not None,
+            }
+            for s in saved_scores()
+            for row in s.rows
+        ]
 
     @app.get("/style.css")
     def style() -> Response:
-        return Response(_STYLE.read_text(encoding="utf-8"), media_type="text/css")
+        return Response((_STATIC / "style.css").read_text(encoding="utf-8"), media_type="text/css")
+
+    @app.get("/architecture.svg")
+    def architecture() -> Response:
+        drawing = (_STATIC / "architecture.svg").read_text(encoding="utf-8")
+        return Response(drawing, media_type="image/svg+xml")
+
+    @app.get("/features", response_class=HTMLResponse)
+    def features(request: Request) -> HTMLResponse:
+        return page(request, "features.html", features=FEATURES)
+
+    @app.get("/status", response_class=HTMLResponse)
+    def app_status(request: Request) -> HTMLResponse:
+        with runtime() as (rt, ledger):
+            ids = rt.cases.request_ids()
+            damaged = [rid for rid in ids if not trail(rt, rid)[1]]
+            stopped = ledger.stopped(clock())
+        calls, last_ok = metered.snapshot()
+        budget = provider if isinstance(provider, BudgetedProvider) else None
+        return page(
+            request,
+            "status.html",
+            model=provenance.get("model", "unknown"),
+            answered=calls.get("ok", 0),
+            failed=[
+                (view.REVIEW_REASONS.get(code, code), n)
+                for code, n in sorted(calls.items())
+                if code != "ok"
+            ],
+            last_ok=last_ok,
+            spend=budget and f"${budget.spent_today_usd:.4f} of ${budget.cap_usd:.4f}",
+            cases=len(ids),
+            damaged=damaged,
+            stopped=stopped,
+            scores=scores(),
+        )
 
     @app.get("/login", response_class=HTMLResponse)
     def login_form(request: Request) -> HTMLResponse:
@@ -266,7 +372,7 @@ def create_app(
             if not (
                 idp.verify_login(token, principal, at=now) and store.spend_login_token(token, now)
             ):
-                return page(request, "error.html", 401, error="sign_in_failed")
+                return refuse(request, 401, "sign_in_failed")
             old = request.cookies.get(SESSION_COOKIE)
             if old:
                 store.revoke(old)
@@ -289,6 +395,7 @@ def create_app(
         tickets = openable_tickets()
         with runtime() as (rt, ledger):
             rows = []
+            stopped = ledger.stopped(clock())
             for rid in reversed(rt.cases.request_ids()):
                 case = rt.cases.case(rid)
                 if case is None:
@@ -300,7 +407,9 @@ def create_app(
                     {
                         "case": case,
                         "view": view.case_view(case, events, ticket),
-                        "status": status_of(rt, ledger, case) if verified else "Log damaged",
+                        "status": status_of(rt, ledger, case, stopped)
+                        if verified
+                        else "Log damaged",
                         "expires": "-" if decided else view.when(case.expires_at),
                     }
                 )
@@ -312,8 +421,14 @@ def create_app(
             }
             for a in recent_alerts(db_path)
         ]
-        choices = [(tid, redact_pii(t.subject).text) for tid, (_, t) in sorted(tickets.items())]
-        return page(request, "index.html", rows=rows, tickets=choices, alerts=alerts)
+        return page(
+            request,
+            "index.html",
+            rows=rows,
+            groups=ticket_groups(),
+            alerts=alerts,
+            stopped=len(stopped),
+        )
 
     @app.post("/cases")
     async def open_new(request: Request) -> Response:
@@ -321,7 +436,7 @@ def create_app(
         try:
             ticket = openable_ticket(fields.get("ticket_id", ""))
         except LookupError:
-            return page(request, "error.html", 404, error="unknown_ticket")
+            return refuse(request, 404, "unknown_ticket")
         with runtime() as (rt, _):
             out = open_case(
                 ticket,
@@ -336,7 +451,7 @@ def create_app(
         with runtime() as (rt, ledger):
             case = rt.cases.case(rid)
             if case is None:
-                return page(request, "error.html", 404, error="unknown_case")
+                return refuse(request, 404, "unknown_case")
             events, verified = trail(rt, rid)
             _, ticket = openable_tickets().get(case.ticket_id, (None, None))
             books = runbooks_for(case.ticket_id) if ticket else ()
@@ -347,7 +462,9 @@ def create_app(
                 "case.html",
                 case=case,
                 view=view.case_view(case, events, ticket, books),
-                status=status_of(rt, ledger, case) if verified else "Log damaged",
+                status=status_of(rt, ledger, case, ledger.stopped(clock()))
+                if verified
+                else "Log damaged",
                 opened=view.when(case.created_at),
                 expires=view.when(case.expires_at),
                 decision=decision,
@@ -365,7 +482,7 @@ def create_app(
         try:
             verdict = Verdict(fields.get("verdict", ""))
         except ValueError:
-            return page(request, "error.html", 400, error="unknown_verdict")
+            return refuse(request, 400, "unknown_verdict")
         with runtime() as (rt, _):
             out = decide(
                 rid,
@@ -385,7 +502,7 @@ def create_app(
         with runtime() as (rt, ledger):
             out = execute(rid, rt=rt, ledger=ledger, executor=EXECUTOR, initiated_by=principal)
         if out.why == "four_eyes":
-            return page(request, "error.html", 403, error="four_eyes")
+            return refuse(request, 403, "four_eyes")
         return result(request, out)
 
     @app.post("/expire", response_class=HTMLResponse)
@@ -393,7 +510,29 @@ def create_app(
         await form(request)
         with runtime() as (rt, _):
             closed = expire_overdue(rt)
-        return page(request, "result.html", outcome=f"expired {len(closed)}", why=None, rid=None)
+        n = len(closed)
+        text = f"Closed {n} overdue case{'' if n == 1 else 's'}" if n else "No case is overdue"
+        return page(request, "result.html", text=text, outcome=f"expired {n}", why=None, rid=None)
+
+    @app.post("/repair", response_class=HTMLResponse)
+    async def repair(request: Request) -> HTMLResponse:
+        await form(request)
+        with runtime() as (rt, ledger):
+            settled = repair_runs(rt, ledger, str(request.state.principal))
+        done = sum(state is ExecState.SUCCEEDED for _, state, _ in settled)
+        n = len(settled)
+        text = f"Checked {n} stopped run{'' if n == 1 else 's'}" if n else "Nothing needed repair"
+        return page(
+            request,
+            "result.html",
+            text=text,
+            outcome=f"{done} had finished, {n - done} had not"
+            if n
+            else f"a run counts as stopped after {LEASE.seconds // 60} minutes",
+            why=None,
+            rid=None,
+            unrecorded=[rid[:8] for rid, _, recorded in settled if not recorded],
+        )
 
     @app.post("/alerts")
     async def alerts(request: Request) -> JSONResponse:

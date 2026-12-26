@@ -187,7 +187,7 @@ def test_an_auditor_reads_cases_and_the_trail_but_changes_nothing(
 
     before = _all_rows(db)
     writes = [k for k, p in ROUTE_PERMISSIONS.items() if p not in ("view", "signed_in")]
-    assert len(writes) == 4
+    assert len(writes) == 5
     for method, path in writes:
         form = {"csrf": _csrf(auditor), "ticket_id": "T-902", "verdict": "approve"}
         assert auditor.request(method, path.format(rid=rid), data=form).status_code == 403
