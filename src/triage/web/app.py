@@ -444,7 +444,10 @@ def create_app(
                 opened_by=str(request.state.principal),
                 runbooks=runbooks_for(ticket.id),
             )
-        return RedirectResponse(f"/cases/{out.request_id}", status_code=303)
+        if out.outcome == "refused":
+            return result(request, out)
+        repeat = "?repeat=1" if out.why == "resubmitted" else ""
+        return RedirectResponse(f"/cases/{out.request_id}{repeat}", status_code=303)
 
     @app.get("/cases/{rid}", response_class=HTMLResponse)
     def show(request: Request, rid: str) -> HTMLResponse:
@@ -457,6 +460,7 @@ def create_app(
             books = runbooks_for(case.ticket_id) if ticket else ()
             principal, decision = str(request.state.principal), rt.cases.decision(rid)
             approved = verified and status(rt, rid) == AUTHORIZED
+            repeat = request.query_params.get("repeat") == "1"
             return page(
                 request,
                 "case.html",
@@ -471,6 +475,9 @@ def create_app(
                 decide_open=verified and bool(case.tier) and decision is None,
                 decide_block=view.decision_block(case, principal, clock(), rt.policy_version),
                 run_open=approved and case.tier == 1 and ledger.state(rid) is None,
+                notice=view.repeat_notice(case, decision, ledger.state(rid), principal)
+                if repeat
+                else None,
                 run_block=view.run_block(decision, principal) if decision else None,
                 events=events,
                 verified=verified,

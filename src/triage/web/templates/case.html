@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block main %}
 <p><a href="/">Back to the queue</a></p>
+{% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
 <h1>{{ case.ticket_id }}{% if view.subject %}: {{ view.subject }}{% endif %}</h1>
 <p><span class="status">{{ status }}</span> Case {{ case.request_id[:8] }}, opened {{ opened }} by {{ case.opened_by }}{% if case.expires_at and not decision %}, decide before {{ expires }}{% endif %}</p>
 {% if verified %}

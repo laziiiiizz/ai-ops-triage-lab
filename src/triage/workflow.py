@@ -21,7 +21,14 @@ from triage.approval import ApprovalError, Verdict, review
 from triage.audit import AuditChainError, AuditLog, JsonValue
 from triage.bankstub.store import Store
 from triage.casestore import SERVICE_OPENER, Case, CaseStore, Decision, StoreConflict
-from triage.execution import RECOVERY, ExecState, ExecutionLedger, LedgerError, run_simulated
+from triage.execution import (
+    AUTHORIZATION_WINDOW,
+    RECOVERY,
+    ExecState,
+    ExecutionLedger,
+    LedgerError,
+    run_simulated,
+)
 from triage.identity import APPROVER_ROLES, SyntheticIdentityProvider
 from triage.policy import Decision as PolicyDecision
 from triage.policy import PolicyError, Tier, authorize
@@ -157,7 +164,7 @@ def _finish(
         opened_by=opened_by,
     )
     try:
-        rt.cases.save_case(case, audit.events)
+        rt.cases.save_case(case, audit.events, now - AUTHORIZATION_WINDOW)
     except StoreConflict as exc:
         if exc.code != "duplicate_active_case":
             raise
@@ -560,10 +567,11 @@ def _expire_one(rt: Runtime, request_id: str, expires_at: str) -> bool:
 
 
 def _resubmission(rt: Runtime, ticket_id: str, text_sha: str) -> Outcome | None:
-    """The ticket's waiting case answers a repeat submission; None means open a new case."""
+    """The case this ticket already has; None means a new one may be opened."""
     active = rt.cases.active_case(ticket_id)
     if active is None:
-        return None
+        active = rt.cases.approved_case(ticket_id, rt.clock() - AUTHORIZATION_WINDOW)
+        return None if active is None else _repeat(rt, active, text_sha)
     case = rt.cases.case(active)
     if (
         case is not None
@@ -577,7 +585,15 @@ def _resubmission(rt: Runtime, ticket_id: str, text_sha: str) -> Outcome | None:
                 raise
             return Outcome(active, "refused", "store_busy")
         return None
+    return _repeat(rt, active, text_sha)
+
+
+def _repeat(rt: Runtime, active: str, text_sha: str) -> Outcome:
     # Same ticket id, different text: like an idempotency key reused with a new payload
-    if rt.cases.events(active)[0].data.get("text_sha256") != text_sha:
-        return Outcome(active, "refused", "ticket_changed_while_active")
-    return Outcome(active, status(rt, active), "resubmitted")
+    try:
+        changed = rt.cases.events(active)[0].data.get("text_sha256") != text_sha
+        if changed:
+            return Outcome(active, "refused", "ticket_changed_while_active")
+        return Outcome(active, status(rt, active), "resubmitted")
+    except AuditChainError:
+        return Outcome(active, "refused", "case_log_damaged")

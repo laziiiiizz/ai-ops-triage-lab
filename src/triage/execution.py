@@ -203,6 +203,8 @@ class ExecutionLedger:
             until = datetime.fromisoformat(decided_at) + AUTHORIZATION_WINDOW
             if at > until:
                 raise LedgerError("authorization_expired")
+            if self._ran_before(db, request_id):
+                raise LedgerError("ticket_already_run")
             key = idempotency_key(request_id, digest)
             try:
                 db.execute(
@@ -213,6 +215,19 @@ class ExecutionLedger:
                 raise LedgerError("already_consumed") from exc
             self._append(db, request_id, S.PENDING, at, executor, "approval consumed")
             return key
+
+    @staticmethod
+    def _ran_before(db: sqlite3.Connection, request_id: str) -> bool:
+        """Another case of the same ticket has a run that did not fail."""
+        row = db.execute(
+            "SELECT 1 FROM executions x JOIN cases c USING (request_id) "
+            "JOIN execution_events e USING (request_id) "
+            "WHERE c.ticket_id = (SELECT ticket_id FROM cases WHERE request_id = ?) "
+            "AND x.request_id <> ? AND e.state NOT IN ('FAILED', 'COMPENSATED') AND e.seq = ("
+            "SELECT max(seq) FROM execution_events WHERE request_id = x.request_id)",
+            (request_id, request_id),
+        ).fetchone()
+        return row is not None
 
     def _transition(
         self, request_id: str, to: ExecState, at: datetime, actor: str, detail: str = ""

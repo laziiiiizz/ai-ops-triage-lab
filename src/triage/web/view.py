@@ -36,10 +36,12 @@ REFUSALS: Mapping[str, str] = {
     "audit_conflict": "Someone else changed this case at the same moment. Open it and try again.",
     "authorization_expired": "The approval ran out after 15 minutes. Open the ticket again.",
     "body_too_large": "The form is too long. Shorten the reason and send it again.",
+    "case_log_damaged": "This ticket already has a case, and its log is damaged. Nothing more can "
+    "be written to it.",
     "case_rejected": "The case could not be stored.",
     "csrf": "The page is out of date. Go back to the queue and try again.",
     "decision_refused": "The database refused this decision.",
-    "duplicate_active_case": "This ticket already has a case waiting for a decision.",
+    "duplicate_active_case": "This ticket already has a case.",
     "effect_missing": "The run reported success but left no result, so it was not accepted.",
     "executor_not_service": "Only the app's own service account may run an action.",
     "expired": "The review time ran out. Open the ticket again.",
@@ -64,8 +66,9 @@ REFUSALS: Mapping[str, str] = {
     "sign_in_failed": "The token is wrong, already used, or older than 10 minutes. Get a new one.",
     "sign_in_required": "Your session ended. Sign in again.",
     "store_busy": "The database is busy. Nothing was changed. Try again in a moment.",
-    "ticket_changed_while_active": "This ticket's text changed while its case is still waiting. "
-    "Decide the waiting case first.",
+    "ticket_already_run": "Another case for this ticket already ran, so this one will not.",
+    "ticket_changed_while_active": "This ticket's text changed after its case was opened. "
+    "Finish that case first.",
     "tier2_reject_only": "This case can only be rejected. The app never does this kind of action.",
     "token_reused": "This token was already used. Get a new one.",
     "unknown_case": "There is no case with this number.",
@@ -162,6 +165,23 @@ def decision_block(case: Case, principal: str, now: datetime, policy_version: st
     if case.opened_by == principal:
         return "You opened this case, so someone else has to decide it."
     return None
+
+
+def repeat_notice(
+    case: Case, decision: Decision | None, execution: ExecState | None, principal: str
+) -> str:
+    """Told to someone who opened a ticket that already has a case."""
+    who = "You" if case.opened_by == principal else case.opened_by
+    text = f"No new case was made. {who} already opened this ticket on {when(case.created_at)}."
+    if decision is None:
+        return f"{text} It is waiting for a decision."
+    by = "You" if decision.approver == principal else decision.approver
+    if decision.verdict != "approve":
+        return f"{text} {by} rejected it, so the ticket can be opened again."
+    text += f" {by} approved it."
+    if execution is ExecState.SUCCEEDED:
+        return f"{text} It is done, so there is nothing left to run."
+    return f"{text} It has not finished running." if execution else f"{text} It has not run yet."
 
 
 def run_block(decision: Decision, principal: str) -> str | None:
