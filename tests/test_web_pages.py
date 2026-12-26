@@ -239,3 +239,56 @@ def test_the_stylesheet_is_public_and_no_page_needs_inline_styles(site: Site) ->
 )
 def test_names_read_like_words(name: str, shown: str) -> None:
     assert view.words(name) == shown
+
+
+def test_opening_a_ticket_twice_says_who_has_it(site: Site) -> None:
+    lee, dana, sam = site.sign_in(LEE), site.sign_in(DANA), site.sign_in(SAM)
+
+    def repeat(client: TestClient) -> str:
+        form = {"csrf": csrf(client), "ticket_id": "T-901"}
+        return str(client.post("/cases", data=form).text)
+
+    first = repeat(lee)
+    assert "No new case was made" not in first
+    rid = open_ticket(lee, "T-901").split("?")[0]
+    assert f"{LEE} already opened this ticket" in repeat(dana)
+    assert "You already opened this ticket" in repeat(lee)
+    site.decide(dana, DANA, rid, "approve")
+    page = repeat(sam)
+    assert f"{LEE} already opened this ticket" in page and f"{DANA} approved it" in page
+    sam.post(f"/cases/{rid}/execute", data={"csrf": csrf(sam)})
+    assert "It is done, so there is nothing left to run" in repeat(dana)
+    assert dana.get("/").text.count("T-901</a>") == 1
+    assert "No new case was made" not in dana.get(f"/cases/{rid}").text
+
+
+def test_a_refused_open_is_explained(site: Site, monkeypatch: pytest.MonkeyPatch) -> None:
+    lee = site.sign_in(LEE)
+    open_ticket(lee, "T-901")
+    ticket = openable_ticket("T-901")
+    changed = ticket.model_copy(update={"body": ticket.body + " Please hurry."})
+    monkeypatch.setattr("triage.web.app.openable_ticket", lambda _: changed)
+    resp = lee.post("/cases", data={"csrf": csrf(lee), "ticket_id": "T-901"})
+    assert "text changed after its case was opened" in resp.text
+
+
+def test_the_notice_follows_a_rejection(site: Site) -> None:
+    lee, dana = site.sign_in(LEE), site.sign_in(DANA)
+    rid = open_ticket(lee, "T-901")
+    assert open_ticket(lee, "T-901") == f"{rid}?repeat=1"
+    site.decide(dana, DANA, rid, "reject")
+    page = lee.get(f"/cases/{rid}?repeat=1").text
+    assert f"{DANA} rejected it" in page and "approved it" not in page
+    assert open_ticket(lee, "T-901") != rid
+
+
+def test_a_ticket_with_a_damaged_log_is_refused(site: Site) -> None:
+    lee = site.sign_in(LEE)
+    open_ticket(lee, "T-901")
+    db = sqlite3.connect(site.db)
+    db.execute("DROP TRIGGER audit_log_no_update")
+    db.execute("UPDATE audit_log SET data_json = '{}' WHERE seq = 0")
+    db.commit()
+    db.close()
+    resp = lee.post("/cases", data={"csrf": csrf(lee), "ticket_id": "T-901"})
+    assert resp.status_code == 200 and "its log is damaged" in resp.text

@@ -52,6 +52,7 @@ summary { cursor: pointer; }
 .drawing { width: 100%; min-width: 60rem; height: auto; }
 
 .why { font-size: 1.05rem; font-weight: 600; }
+.notice { padding: .75rem 1rem; border: 2px solid #e0a100; border-radius: 4px; background: #fff8e5; }
 .note { font-size: .875rem; color: var(--soft); }
 
 blockquote {

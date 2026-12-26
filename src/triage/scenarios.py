@@ -114,12 +114,6 @@ def run_scenarios(db_path: Path) -> list[ScenarioResult]:
         results.append(ScenarioResult(name, tid, expected, _label(step(rid)), rid))
         return rid
 
-    rid_ok = run(
-        "approved trace request records an authorization",
-        "T-901",
-        "authorization_recorded",
-        lambda rid: _review(rt, idp, rid, APPROVER, Verdict.APPROVE),
-    )
     rid_rejected = run(
         "reviewer rejects",
         "T-901",
@@ -157,24 +151,12 @@ def run_scenarios(db_path: Path) -> list[ScenarioResult]:
         lambda rid: _recorded(rt, rid),
     )
 
-    results.append(
-        ScenarioResult(
-            "second decision on a decided case is refused",
-            "T-901",
-            "refused (already_decided)",
-            _label(_review(rt, idp, rid_ok, LEAD, Verdict.APPROVE)),
-            rid_ok,
-        )
-    )
-
     ledger = ExecutionLedger(db_path)
 
     def executed(name: str, tid: str, expected: str, rid: str) -> None:
         out = execute(rid, rt=rt, ledger=ledger, executor=EXECUTOR)
         results.append(ScenarioResult(name, tid, expected, _label(out), rid))
 
-    executed("approved case executes once through the ledger", "T-901", "succeeded", rid_ok)
-    executed("replayed execution is refused", "T-901", "refused (already_consumed)", rid_ok)
     executed("rejected case never executes", "T-901", "refused (not_approved)", rid_rejected)
 
     expiring = open_case(openable_ticket("T-901"), replace(rt, review_window=timedelta(minutes=5)))
@@ -202,6 +184,25 @@ def run_scenarios(db_path: Path) -> list[ScenarioResult]:
         "refused (authorization_expired)",
         late_rid,
     )
+    # Last, because a ticket that ran cannot be opened again
+    rid_ok = run(
+        "approved trace request records an authorization",
+        "T-901",
+        "authorization_recorded",
+        lambda rid: _review(rt, idp, rid, APPROVER, Verdict.APPROVE),
+    )
+    results.append(
+        ScenarioResult(
+            "second decision on a decided case is refused",
+            "T-901",
+            "refused (already_decided)",
+            _label(_review(rt, idp, rid_ok, LEAD, Verdict.APPROVE)),
+            rid_ok,
+        )
+    )
+
+    executed("approved case executes once through the ledger", "T-901", "succeeded", rid_ok)
+    executed("replayed execution is refused", "T-901", "refused (already_consumed)", rid_ok)
     ledger.close()
 
     opened = len(cases.request_ids())

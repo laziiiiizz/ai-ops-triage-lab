@@ -11,6 +11,7 @@ import sqlite3
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 from triage.audit import AuditEvent, load_events
@@ -224,9 +225,14 @@ class CaseStore:
             ],
         )
 
-    def save_case(self, case: Case, events: Sequence[AuditEvent]) -> None:
+    def save_case(
+        self, case: Case, events: Sequence[AuditEvent], approved_since: datetime | None = None
+    ) -> None:
+        """With approved_since, a ticket that approved_case finds is refused."""
         try:
             with self._tx() as db:
+                if approved_since and self.approved_case(case.ticket_id, approved_since):
+                    raise StoreConflict("duplicate_active_case")
                 db.execute(
                     "INSERT INTO cases (request_id, ticket_id, action, tier, requested_by, "
                     "policy_version, case_digest, flagged, created_at, expires_at, opened_by) "
@@ -262,6 +268,33 @@ class CaseStore:
             "SELECT request_id FROM active_cases WHERE ticket_id = ?", (ticket_id,)
         ).fetchone()
         return None if row is None else str(row[0])
+
+    def _last_run_state(self, request_id: str) -> str | None:
+        row = self._db.execute(
+            "SELECT state FROM execution_events WHERE request_id = ? ORDER BY seq DESC LIMIT 1",
+            (request_id,),
+        ).fetchone()
+        return None if row is None else str(row[0])
+
+    def approved_case(self, ticket_id: str, since: datetime) -> str | None:
+        """The ticket's approved case, unless its run failed or its approval ran out."""
+        # A store with no runs yet has no run tables
+        has_runs = self._db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'execution_events'"
+        ).fetchone()
+        rows = self._db.execute(
+            "SELECT c.request_id, a.decided_at FROM cases c JOIN approvals a USING (request_id) "
+            "WHERE c.ticket_id = ? AND a.verdict = 'approve' AND c.flagged = 0 "
+            "ORDER BY a.decided_at DESC",
+            (ticket_id,),
+        ).fetchall()
+        for request_id, decided_at in rows:
+            run = has_runs and self._last_run_state(request_id)
+            if run in ("FAILED", "COMPENSATED"):
+                continue
+            if run or datetime.fromisoformat(decided_at) >= since:
+                return str(request_id)
+        return None
 
     def append_events(self, request_id: str, events: Sequence[AuditEvent]) -> None:
         try:

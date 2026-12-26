@@ -12,13 +12,22 @@ import pytest
 from triage.approval import Verdict
 from triage.bankstub.store import load_store
 from triage.casestore import CaseStore, StoreConflict
+from triage.execution import AUTHORIZATION_WINDOW, LEASE, ExecutionLedger
 from triage.identity import SyntheticIdentityProvider, load_directory
 from triage.prompting import build_prompt
 from triage.provider import FakeProvider
 from triage.runbooks import categories, load_runbooks
 from triage.splits import load_manifest, split_tickets
 from triage.tickets import Ticket, load_tickets
-from triage.workflow import Runtime, decide, expire_overdue, open_case, status
+from triage.workflow import (
+    Runtime,
+    decide,
+    execute,
+    expire_overdue,
+    open_case,
+    repair_runs,
+    status,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 RECORDINGS = json.loads((ROOT / "data" / "demo_recordings.json").read_text(encoding="utf-8"))
@@ -69,14 +78,34 @@ def _rt(cases: CaseStore, *tickets: Ticket, **kw: object) -> Runtime:
     )
 
 
-def _reject(rt: Runtime, rid: str) -> None:
+def _decide(rt: Runtime, rid: str, verdict: Verdict) -> str:
     case = rt.cases.case(rid)
     assert case is not None
-    token = IDP.issue(DANA, rid, "reject", case.case_digest, reason=REASON, at=rt.clock())
-    out = decide(
-        rid, approver=DANA, verdict=Verdict.REJECT, reason=REASON, token=token, rt=rt, idp=IDP
-    )
-    assert out.outcome == "rejected"
+    token = IDP.issue(DANA, rid, verdict.value, case.case_digest, reason=REASON, at=rt.clock())
+    return decide(
+        rid, approver=DANA, verdict=verdict, reason=REASON, token=token, rt=rt, idp=IDP
+    ).outcome
+
+
+def _reject(rt: Runtime, rid: str) -> None:
+    assert _decide(rt, rid, Verdict.REJECT) == "rejected"
+
+
+@pytest.fixture
+def ledger(cases: CaseStore, tmp_path: Path) -> Iterator[ExecutionLedger]:
+    led = ExecutionLedger(tmp_path / "cases.db")
+    yield led
+    led.close()
+
+
+def _run(rt: Runtime, ledger: ExecutionLedger, rid: str, ok: bool = True) -> tuple[str, str | None]:
+    out = execute(rid, rt=rt, ledger=ledger, executor="service:executor", effect_ok=lambda: ok)
+    return out.outcome, out.why
+
+
+def _later(rt: Runtime, wait: timedelta) -> Runtime:
+    clock = rt.clock
+    return replace(rt, clock=lambda: clock() + wait)
 
 
 def test_resubmitting_an_active_ticket_returns_the_same_case_without_a_model_call(
@@ -196,3 +225,104 @@ def test_active_index_cannot_point_at_a_missing_case(cases: CaseStore, tmp_path:
     with pytest.raises(sqlite3.IntegrityError):
         raw.execute("INSERT INTO active_cases VALUES ('T-001', ?)", ("a" * 32,))
     raw.close()
+
+
+def test_an_approved_ticket_cannot_be_opened_again(
+    cases: CaseStore, ledger: ExecutionLedger
+) -> None:
+    ticket = _ticket()
+    rt = _rt(cases, ticket)
+    first = open_case(ticket, rt).request_id
+    _decide(rt, first, Verdict.APPROVE)
+    again = open_case(ticket, rt)
+    assert (again.request_id, again.why) == (first, "resubmitted")
+    assert _run(rt, ledger, first) == ("succeeded", None)
+    again = open_case(ticket, _later(rt, timedelta(days=30)))
+    assert (again.request_id, again.why) == (first, "resubmitted")
+    assert cases.request_ids() == [first]
+    assert len(ledger.effects()) == 1
+
+
+def test_an_approval_that_ran_out_frees_the_ticket(
+    cases: CaseStore, ledger: ExecutionLedger
+) -> None:
+    ticket = _ticket()
+    rt = _rt(cases, ticket)
+    first = open_case(ticket, rt).request_id
+    _decide(rt, first, Verdict.APPROVE)
+    late = _later(rt, AUTHORIZATION_WINDOW)
+    assert _run(late, ledger, first) == ("refused", "authorization_expired")
+    assert open_case(ticket, late).request_id != first
+
+
+def test_a_failed_run_frees_the_ticket(cases: CaseStore, ledger: ExecutionLedger) -> None:
+    ticket = _ticket()
+    rt = _rt(cases, ticket)
+    first = open_case(ticket, rt).request_id
+    _decide(rt, first, Verdict.APPROVE)
+    assert _run(rt, ledger, first, ok=False)[0] == "failed"
+    second = open_case(ticket, rt).request_id
+    assert second != first
+    _decide(rt, second, Verdict.APPROVE)
+    assert _run(rt, ledger, second) == ("succeeded", None)
+
+
+def test_a_stopped_run_holds_the_ticket_until_it_is_repaired(
+    cases: CaseStore, ledger: ExecutionLedger
+) -> None:
+    ticket = _ticket()
+    rt = _rt(cases, ticket)
+    first = open_case(ticket, rt).request_id
+    _decide(rt, first, Verdict.APPROVE)
+    case = cases.case(first)
+    assert case is not None
+    ledger.consume(
+        first, params_sha256=case.case_digest, executor="service:executor", at=rt.clock()
+    )
+    ledger.start(first, executor="service:executor", at=rt.clock())
+    late = _later(rt, AUTHORIZATION_WINDOW + LEASE)
+    assert open_case(ticket, late).request_id == first
+    repair_runs(late, ledger, "human:sam.lead")
+    assert open_case(ticket, late).request_id != first
+
+
+def test_a_ticket_approved_during_the_model_call_is_not_opened_again(tmp_path: Path) -> None:
+    ticket = _ticket()
+    db = tmp_path / "cases.db"
+    fast, slow = CaseStore(db), CaseStore(db)
+    fast_rt = _rt(fast, ticket)
+    won: list[str] = []
+
+    class _ApprovedMeanwhile(FakeProvider):
+        def complete(self, prompt: str) -> str:
+            won.append(open_case(ticket, fast_rt).request_id)
+            _decide(fast_rt, won[0], Verdict.APPROVE)
+            return super().complete(prompt)
+
+    slow_rt = replace(
+        _rt(slow, ticket),
+        provider=_ApprovedMeanwhile({build_prompt(ticket, ALLOWED): RECORDINGS["T-005"]}),
+    )
+    out = open_case(ticket, slow_rt)
+    assert (out.request_id, out.why) == (won[0], "resubmitted")
+    assert slow.request_ids() == won
+    fast.close()
+    slow.close()
+
+
+def test_two_approved_cases_of_one_ticket_run_once(
+    cases: CaseStore, ledger: ExecutionLedger
+) -> None:
+    """Older databases can already hold two approved cases."""
+    ticket = _ticket()
+    rt = _rt(cases, ticket)
+    first = open_case(ticket, rt).request_id
+    _decide(rt, first, Verdict.APPROVE)
+    case = cases.case(first)
+    assert case is not None
+    second = "f" * 32
+    cases.save_case(replace(case, request_id=second), cases.events(first)[:-3])
+    assert _decide(rt, second, Verdict.APPROVE) == "authorization_recorded"
+    assert _run(rt, ledger, first) == ("succeeded", None)
+    assert _run(rt, ledger, second) == ("refused", "ticket_already_run")
+    assert len(ledger.effects()) == 1

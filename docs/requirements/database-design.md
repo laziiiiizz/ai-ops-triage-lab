@@ -35,6 +35,7 @@ The workflow checks these first. The database repeats them, so a bug in the Pyth
 | An action is never stored below its policy tier | Trigger on `cases` | `test_casestore.py::test_action_cannot_be_stored_below_its_policy_tier` |
 | Execution states move only along the allowed steps | Trigger on `execution_events` | `test_execution.py::test_database_enforces_the_transition_table` |
 | Two writers at once produce one decision | `BEGIN IMMEDIATE` | `test_casestore.py::test_concurrent_reviewers_produce_exactly_one_decision` |
+| A ticket runs once, even if two of its cases are approved | Checked in `ExecutionLedger.consume` under the write lock | `test_duplicates.py::test_two_approved_cases_of_one_ticket_run_once` |
 | A trail is read and extended under one write lock | `CaseStore.append_built` | `test_failure_recovery.py::test_a_refusal_overtaken_after_every_read_is_still_recorded` |
 
 ## Limits
