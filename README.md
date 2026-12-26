@@ -2,7 +2,7 @@
 
 An assistant that sorts synthetic bank payment problems and IT helpdesk tickets. A local AI model, qwen3.5, picks a category, the app finds the matching runbook and suggests the next step, and a person decides. Every step goes into a hash-chained log, so a changed entry shows up. The log is not signed: someone with full access to the database could rebuild it.
 
-![The queue page with two payment cases, a helpdesk case and one alert](docs/images/queue.png)
+![The queue page with four payment cases and one helpdesk case](docs/images/queue.png)
 
 All data is invented. Reviewers are synthetic, actions are simulated, and nothing is ever sent.
 
@@ -36,7 +36,9 @@ uv run python -m triage.web --db out/web.db --model qwen3.5:latest        # http
 uv run python -m triage.demo login-token --principal human:dana.reviewer
 ```
 
-Without `--model`, the queue replays recorded replies. Those cover payment tickets only, so a helpdesk ticket goes to a person.
+Without `--model`, the queue replays recorded replies. The ticket list shows which tickets have one; the others go to a person.
+
+The Features page lists what works, what does not, and where to find it. The Status page shows the model, damaged logs, stopped runs and test scores.
 
 `deploy/compose.yml` runs the queue with Prometheus, which raises an alert when the model or the app stops ([drill result](docs/evidence/model-down-2026-12-23/README.md), [runbook](docs/runbooks/triage-alerts.md)).
 

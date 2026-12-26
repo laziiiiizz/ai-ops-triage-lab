@@ -1,6 +1,14 @@
 # Architecture
 
-Offline MVP, last checked against the code on 2026-12-23. Everything runs on one workstation; the model is a local Ollama endpoint on 127.0.0.1.
+Offline MVP, last checked against the code on 2026-12-26. Everything runs on one workstation; the model is a local Ollama endpoint on 127.0.0.1.
+
+## Who uses what
+
+Each row is one job: who does it, the page or button, the code behind it and the tables it uses. The app shows the same drawing under Features.
+
+![Nine jobs, each with its role, pages, code and tables](../src/triage/web/static/architecture.svg)
+
+## The path of one ticket
 
 ```mermaid
 flowchart LR
@@ -46,15 +54,16 @@ flowchart LR
 | `triage.retrieval`, `triage.runbooks` | Runbook search |
 | `triage.bankstub` | Read-only lookup API with scoped tokens (OpenAPI contract) |
 | `triage.recommend`, `triage.policy` | Action map, tier tables, policy version hash |
-| `triage.workflow` | `open_case`, `decide`, `expire_overdue` and `execute` |
+| `triage.workflow` | `open_case`, `decide`, `expire_overdue`, `execute` and `repair_runs` |
 | `triage.execution` | Execution ledger: consume an approval once, lease, crash recovery, read-only reconcile |
 | `triage.scenarios` | 14 scripted scenarios with expected outcomes |
 | `triage.web` | Local approval queue: loopback only, trusted Host check, CSRF double-submit cookie, strict headers, 8 KB form limit; decisions and execution go through `triage.workflow` |
 | `triage.web.view` | Turns a stored case into the words on the page. Ticket text is masked, and shown only if it still matches the text that was sorted |
+| `triage.web.features` | The list of features and their state, shown on the Features page |
 | `triage.web.session` | Sign-in sessions and used login tokens, stored as hashes |
 | `triage.intake` | Receives signed alerts and drops repeats; opens no case |
 | `triage.metrics`, `triage.budget` | Model health and spend for `/metrics`; the daily cap refuses a call before it is made |
-| `triage.compare` | Keyword baseline against two prompts, on recorded replies |
+| `triage.compare` | Keyword baseline against two prompts, on recorded replies; also fills the score table on the Status page |
 | `triage.casestore` | SQLite cases, decisions and audit rows |
 | `triage.audit` | Hash-chained events with PII redaction |
 | `triage.identity` | Synthetic reviewer tokens (test-only) |
