@@ -12,7 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from triage.casestore import CaseStore
-from triage.catalog import openable_ticket
+from triage.catalog import openable_ticket, runbooks_for
 from triage.identity import SyntheticIdentityProvider, load_directory
 from triage.prompting import build_prompt
 from triage.provider import FakeProvider
@@ -199,11 +199,11 @@ def test_execute_is_refused_for_an_undecided_case(
     assert "not_approved" in resp.text
 
 
-def test_metrics_export_llm_cost(client: TestClient) -> None:
+def test_metrics_export_model_cost(client: TestClient) -> None:
     resp = client.get("/metrics")
     assert resp.status_code == 200
     assert resp.headers["content-type"].startswith("text/plain")
-    assert "llm_cost_usd 0.0" in resp.text
+    assert "model_cost_usd 0.0" in resp.text
 
 
 SCRAPE = "s" * 40
@@ -233,7 +233,7 @@ def test_metrics_need_a_session_or_the_scrape_token(
     headers = {"authorization": sent} if sent is not None else {}
     resp = _anonymous(db, configured).get("/metrics", headers=headers, follow_redirects=False)
     assert resp.status_code == code
-    assert ("llm_cost_usd" in resp.text) is (code == 200)
+    assert ("model_cost_usd" in resp.text) is (code == 200)
 
 
 def test_a_short_scrape_token_is_refused_at_startup(db: Path) -> None:
@@ -257,3 +257,16 @@ def test_runner_refuses_anything_but_loopback(host: str) -> None:
 
 def test_runner_accepts_loopback() -> None:
     assert check_bind_host("127.0.0.1") == "127.0.0.1"
+
+
+def test_the_queue_sorts_a_helpdesk_ticket_with_helpdesk_runbooks(db: Path) -> None:
+    prompt = build_prompt(openable_ticket("T-104"), categories(runbooks_for("T-104")))
+    reply = {"category": "vpn_connection", "priority": "low", "confidence": 0.9, "summary": "s"}
+    app = create_app(db, FakeProvider({prompt: json.dumps(reply)}), {"provider": "fake"}, IDP)
+    client = TestClient(app, base_url="http://127.0.0.1")
+    token = IDP.issue_login(OPENER, at=datetime.now(UTC))
+    client.post(
+        "/login", data={"csrf": _csrf(client, "/login"), "principal": OPENER, "token": token}
+    )
+    page = client.post("/cases", data={"csrf": _csrf(client), "ticket_id": "T-104"}).text
+    assert "Status: awaiting_review" in page and "RB-16" in page

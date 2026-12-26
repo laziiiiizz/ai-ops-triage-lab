@@ -1,4 +1,4 @@
-"""Decide what a recommended action may do, from the validated category and the action itself.
+"""Decide what a recommended action may do, from the category, the action and the top runbook.
 
 The model never chooses a tier. Tables are set for simulation
 only; this module returns decisions and never moves money or changes any system.
@@ -14,7 +14,7 @@ from triage.schema import TriageResult
 class Tier(IntEnum):
     AUTO_READ_ONLY = 0  # lookups only; runs without a person
     ONE_APPROVER = 1  # drafts such as customer replies or trace requests; one approver
-    RECOMMEND_ONLY = 2  # money movement or hold release; the system only recommends
+    RECOMMEND_ONLY = 2  # money, holds, identity or access; the system only recommends
 
 
 class PolicyError(LookupError):
@@ -35,8 +35,23 @@ TIER_BY_CATEGORY = MappingProxyType(
         "stop_payment": Tier.RECOMMEND_ONLY,
         "payment_not_received": Tier.ONE_APPROVER,
         "missed_cutoff": Tier.ONE_APPROVER,
+        # A mislabeled password or access request must still stay with a person
+        "password_reset": Tier.RECOMMEND_ONLY,
+        "account_lockout": Tier.RECOMMEND_ONLY,
+        "mfa_device_change": Tier.RECOMMEND_ONLY,
+        "access_request": Tier.RECOMMEND_ONLY,
+        "phishing_report": Tier.RECOMMEND_ONLY,
+        "vpn_connection": Tier.RECOMMEND_ONLY,
+        "email_delivery": Tier.RECOMMEND_ONLY,
+        "software_install": Tier.RECOMMEND_ONLY,
+        "hardware_fault": Tier.RECOMMEND_ONLY,
+        "printer_scanner": Tier.RECOMMEND_ONLY,
     }
 )
+
+
+# Part of the policy version: a new rule closes old cases
+TIER_RULE = "strictest of category, action and top runbook"
 
 
 def tier_for(result: TriageResult) -> Tier:
@@ -84,11 +99,18 @@ class Decision:
     requires_approval: bool
 
 
-def authorize(result: TriageResult, action: Action) -> Decision:
-    """The stricter of category and action wins; read-only lookups stay tier 0 on any category."""
+def authorize(result: TriageResult, action: Action, runbook_category: str | None) -> Decision:
+    """The strictest of category, action and top runbook wins; lookups stay tier 0.
+
+    runbook_category is the category of the best-matching runbook, or None if none matched.
+    """
     category_tier = tier_for(result)  # unknown category raises before any decision
     action_tier = ACTION_TIER[action]
-    tier = action_tier if action_tier is Tier.AUTO_READ_ONLY else max(category_tier, action_tier)
+    # Search does not use the model's label, so it can catch a wrong one
+    runbook_tier = TIER_BY_CATEGORY.get(runbook_category or "", Tier.RECOMMEND_ONLY)
+    tier = max(category_tier, action_tier, runbook_tier)
+    if action_tier is Tier.AUTO_READ_ONLY:
+        tier = action_tier
     return Decision(
         tier=tier,
         executable=execution_allowed(tier),

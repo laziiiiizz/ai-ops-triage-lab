@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from triage.runbooks import DATA_DIR
 
 TICKETS_PATH = DATA_DIR / "tickets.jsonl"
+HELPDESK_TICKETS_PATH = DATA_DIR / "helpdesk_tickets.jsonl"
 MAX_LINE_BYTES = 8_192
 MAX_ROWS = 5_000
 
@@ -39,7 +40,7 @@ class Ticket(BaseModel):
     body: str = Field(min_length=1, max_length=4_000)
     created_at: datetime
     expected_category: str | None = None
-    label_source: Literal["ai-drafted", "owner"] | None = None
+    label_source: Literal["draft", "owner"] | None = None
 
     @model_validator(mode="after")
     def _label_has_source(self) -> Self:

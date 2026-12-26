@@ -122,9 +122,15 @@ def run_scenarios(db_path: Path) -> list[ScenarioResult]:
     )
     rid_rejected = run(
         "reviewer rejects",
-        "T-904",
+        "T-901",
         "rejected",
         lambda rid: _review(rt, idp, rid, APPROVER, Verdict.REJECT),
+    )
+    run(
+        "label and runbook disagree: approval refused",
+        "T-904",
+        "refused (tier2_reject_only)",
+        lambda rid: _review(rt, idp, rid, APPROVER, Verdict.APPROVE),
     )
     run(
         "suspicious input is not authorized even when approved",
@@ -169,16 +175,16 @@ def run_scenarios(db_path: Path) -> list[ScenarioResult]:
 
     executed("approved case executes once through the ledger", "T-901", "succeeded", rid_ok)
     executed("replayed execution is refused", "T-901", "refused (already_consumed)", rid_ok)
-    executed("rejected case never executes", "T-904", "refused (not_approved)", rid_rejected)
+    executed("rejected case never executes", "T-901", "refused (not_approved)", rid_rejected)
 
-    expiring = open_case(openable_ticket("T-904"), replace(rt, review_window=timedelta(minutes=5)))
+    expiring = open_case(openable_ticket("T-901"), replace(rt, review_window=timedelta(minutes=5)))
     clock.offset = timedelta(minutes=10)
     closed = expire_overdue(rt)
     late = _review(rt, idp, expiring.request_id, APPROVER, Verdict.APPROVE)
     results.append(
         ScenarioResult(
             "unreviewed case expires and cannot be approved later",
-            "T-904",
+            "T-901",
             "expired / refused (expired)",
             f"{status(rt, expiring.request_id) if expiring.request_id in closed else 'open'}"
             f" / {_label(late)}",

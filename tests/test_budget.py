@@ -1,4 +1,4 @@
-"""Daily LLM spend cap: refused before the call, worst-case reservation, metric text."""
+"""Daily model spend cap: refused before the call, worst-case reservation, metric text."""
 
 import contextlib
 import threading
@@ -190,10 +190,10 @@ def test_metrics_text_exports_spend_and_cap() -> None:
     budget = _budget(Counting(), cap=1.0)
     budget.complete(PROMPT)
     text = metrics_text(budget)
-    assert "# TYPE llm_cost_usd gauge" in text
-    assert "llm_cost_usd 0.3" in text
-    assert "llm_budget_cap_usd 1.0" in text
+    assert "# TYPE model_cost_usd gauge" in text
+    assert "model_cost_usd 0.3" in text
+    assert "model_budget_cap_usd 1.0" in text
 
 
 def test_metrics_text_without_a_budget_reports_zero() -> None:
-    assert "llm_cost_usd 0.0" in metrics_text(None)
+    assert "model_cost_usd 0.0" in metrics_text(None)

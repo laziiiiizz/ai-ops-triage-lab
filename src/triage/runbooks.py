@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 RUNBOOKS_PATH = DATA_DIR / "runbooks.json"
+HELPDESK_RUNBOOKS_PATH = DATA_DIR / "helpdesk_runbooks.json"
 
 
 class RunbookError(ValueError):

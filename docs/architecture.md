@@ -4,12 +4,12 @@ Offline MVP, last checked against the code on 2026-12-23. Everything runs on one
 
 ```mermaid
 flowchart LR
-    T[Synthetic ticket<br/>dev/pilot split only] --> I[Intake<br/>injection signals, PII kinds, text hash]
+    T[Synthetic ticket<br/>dev, pilot, demo or helpdesk] --> I[Intake<br/>injection signals, PII kinds, text hash]
     I --> M[Triage<br/>provider -> parse_triage]
     M -->|invalid, timeout, unknown category| HR[Human review]
     M --> R[Runbook retrieval<br/>FTS5 BM25 top 3]
     R --> L[Read-only lookup<br/>bank stub, tier 0]
-    L --> P[Policy<br/>recommend + stricter tier]
+    L --> P[Policy<br/>recommend + strictest tier]
     P -->|no supported action| HR
     P --> C[(Case store<br/>SQLite, append-only)]
     C --> D{Reviewer decision<br/>token bound to case, verdict, reason<br/>+ role + policy version}
@@ -32,7 +32,7 @@ flowchart LR
 | Alert sender -> intake | Headers and body | HMAC signature, five-minute window, single-use nonce, 64 KiB limit; stored, never sent to the model ([ADR 0006](adr/0006-alert-intake.md)) |
 | Ticket text -> model | Ticket body and subject | Fixed delimiters in the prompt; injection signals recorded; flagged tickets never simulated |
 | Model output -> pipeline | Everything the model returns | Strict schema, extra fields refused, known categories only; the model never sets tier or action |
-| Category -> action | Model's category | Reviewed map and fixed tier tables; stricter of category and action tier; unknown or unsupported fails closed |
+| Category -> action | Model's category | Reviewed map and fixed tier tables; strictest of category, action and top runbook tier; unknown or unsupported fails closed |
 | Reviewer -> decision | Reviewer claims | Token bound to case, verdict and digest; directory role; one decision per case; database repeats the rules |
 | Stored trail -> reader | Database file | Hash chain verified on every read; a broken chain refuses further writes |
 
@@ -48,7 +48,7 @@ flowchart LR
 | `triage.recommend`, `triage.policy` | Action map, tier tables, policy version hash |
 | `triage.workflow` | `open_case`, `decide`, `expire_overdue` and `execute` |
 | `triage.execution` | Execution ledger: consume an approval once, lease, crash recovery, read-only reconcile |
-| `triage.scenarios` | 13 scripted scenarios with expected outcomes |
+| `triage.scenarios` | 14 scripted scenarios with expected outcomes |
 | `triage.web` | Local approval queue: loopback only, trusted Host check, CSRF double-submit cookie, strict headers, 8 KB form limit; decisions and execution go through `triage.workflow` |
 | `triage.web.session` | Sign-in sessions and used login tokens, stored as hashes |
 | `triage.intake` | Receives signed alerts and drops repeats; opens no case |

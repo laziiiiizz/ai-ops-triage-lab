@@ -26,14 +26,14 @@ from triage.approval import Verdict
 from triage.audit import AuditChainError, JsonValue
 from triage.bankstub.store import load_store
 from triage.casestore import CaseStore
-from triage.catalog import openable_ticket
+from triage.catalog import openable_ticket, runbooks_for
 from triage.identity import IdentityError, SyntheticIdentityProvider, load_directory
 from triage.prompting import build_prompt
 from triage.provider import (
     DEFAULT_MAX_TOKENS,
     FakeProvider,
-    LLMProvider,
-    OpenAICompatibleProvider,
+    HttpProvider,
+    ModelProvider,
 )
 from triage.runbooks import RUNBOOKS_PATH, categories, load_runbooks
 from triage.tickets import TICKETS_PATH, Ticket
@@ -71,7 +71,9 @@ def identity_from_env() -> SyntheticIdentityProvider:
         raise IdentityError(f"{KEY_ENV}: {exc}") from exc
 
 
-def _provider(args: argparse.Namespace, ticket: Ticket) -> tuple[LLMProvider, dict[str, JsonValue]]:
+def _provider(
+    args: argparse.Namespace, ticket: Ticket
+) -> tuple[ModelProvider, dict[str, JsonValue]]:
     artifacts: dict[str, JsonValue] = {
         "runbooks_sha256": _file_sha(RUNBOOKS_PATH),
         "tickets_sha256": _file_sha(TICKETS_PATH),
@@ -79,7 +81,7 @@ def _provider(args: argparse.Namespace, ticket: Ticket) -> tuple[LLMProvider, di
     if args.provider == "fake":
         recordings = Path(args.recordings)
         by_id = json.loads(recordings.read_text(encoding="utf-8"))
-        prompt = build_prompt(ticket, categories(load_runbooks()))
+        prompt = build_prompt(ticket, categories(runbooks_for(ticket.id)))
         info: dict[str, JsonValue] = {
             "provider": "fake",
             "model": "recorded-replies",
@@ -92,11 +94,9 @@ def _provider(args: argparse.Namespace, ticket: Ticket) -> tuple[LLMProvider, di
         for k, v in (("max_tokens", args.max_tokens), ("reasoning_effort", args.reasoning_effort))
         if v is not None
     }
-    provider = OpenAICompatibleProvider(
-        args.base_url, args.model, timeout_s=args.timeout, **options
-    )
+    provider = HttpProvider(args.base_url, args.model, timeout_s=args.timeout, **options)
     info = {
-        "provider": "openai-compatible",
+        "provider": "http",
         "model": args.model,
         "server_version": _server_version(args.base_url),
         "temperature": 0,
@@ -108,7 +108,7 @@ def _provider(args: argparse.Namespace, ticket: Ticket) -> tuple[LLMProvider, di
     return provider, info
 
 
-def _runtime(db: CaseStore, provider: LLMProvider, info: dict[str, JsonValue]) -> Runtime:
+def _runtime(db: CaseStore, provider: ModelProvider, info: dict[str, JsonValue]) -> Runtime:
     return Runtime(
         provider=provider,
         provenance=info,
@@ -133,7 +133,7 @@ def _parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="cmd", required=True)
     op = sub.add_parser("open")
     op.add_argument("--ticket", required=True)
-    op.add_argument("--provider", choices=("fake", "openai"), default="fake")
+    op.add_argument("--provider", choices=("fake", "http"), default="fake")
     op.add_argument("--recordings", help="fake: JSON object of ticket id -> raw reply")
     op.add_argument("--base-url", default="http://127.0.0.1:11434/v1")
     op.add_argument("--model")
@@ -229,13 +229,13 @@ def _open(parser: argparse.ArgumentParser, args: argparse.Namespace, db: CaseSto
         parser.error(str(exc))
     if args.provider == "fake" and not args.recordings:
         parser.error("--provider fake needs --recordings")
-    if args.provider == "openai" and not args.model:
-        parser.error("--provider openai needs --model")
+    if args.provider == "http" and not args.model:
+        parser.error("--provider http needs --model")
     try:
         provider, info = _provider(args, ticket)
     except ValueError as exc:
         parser.error(str(exc))
-    out = open_case(ticket, _runtime(db, provider, info))
+    out = open_case(ticket, _runtime(db, provider, info), runbooks=runbooks_for(ticket.id))
     _print_trail(db, out.request_id)
     print(f"request_id: {out.request_id}")
     print(f"outcome: {out.outcome}" + (f" ({out.why})" if out.why else ""))

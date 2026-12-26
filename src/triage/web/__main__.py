@@ -17,11 +17,11 @@ from pathlib import Path
 
 import uvicorn
 
-from triage.catalog import openable_tickets
+from triage.catalog import openable_tickets, runbooks_for
 from triage.demo import identity_from_env
 from triage.prompting import build_prompt
-from triage.provider import FakeProvider, LLMProvider, OpenAICompatibleProvider
-from triage.runbooks import DATA_DIR, categories, load_runbooks
+from triage.provider import FakeProvider, HttpProvider, ModelProvider
+from triage.runbooks import DATA_DIR, categories
 from triage.web.app import check_bind_host, create_app
 
 INTAKE_KEY_ENV = "AIOPS_INTAKE_KEY"
@@ -38,20 +38,19 @@ def server_secrets(environ: Mapping[str, str]) -> tuple[str | None, bytes | None
     return environ.get(SCRAPE_ENV) or None, intake_key
 
 
-def _provider(model: str | None) -> tuple[LLMProvider, dict[str, str]]:
+def _provider(model: str | None) -> tuple[ModelProvider, dict[str, str]]:
     if model:
-        provider = OpenAICompatibleProvider(
+        provider = HttpProvider(
             "http://127.0.0.1:11434/v1",
             model,
             timeout_s=120,
             max_tokens=256,
             reasoning_effort="none",
         )
-        return provider, {"provider": "openai-compatible", "model": model}
-    allowed = categories(load_runbooks())
+        return provider, {"provider": "http", "model": model}
     replies = json.loads((DATA_DIR / "demo_recordings.json").read_text(encoding="utf-8"))
     recordings = {
-        build_prompt(ticket, allowed): replies[tid]
+        build_prompt(ticket, categories(runbooks_for(tid))): replies[tid]
         for tid, (_, ticket) in openable_tickets().items()
         if tid in replies
     }

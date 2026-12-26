@@ -26,4 +26,14 @@
   <tr><td colspan="7">No cases yet.</td></tr>
   {% endfor %}
 </table>
+<h2>Alerts received</h2>
+<p>The newest 50. A resolved alert stays listed.</p>
+<table>
+  <tr><th>Alert</th><th>Started</th><th>Received</th></tr>
+  {% for a in alerts %}
+  <tr><td>{{ a.name }}</td><td>{{ a.started }}</td><td>{{ a.received }}</td></tr>
+  {% else %}
+  <tr><td colspan="3">No alerts yet.</td></tr>
+  {% endfor %}
+</table>
 {% endblock %}

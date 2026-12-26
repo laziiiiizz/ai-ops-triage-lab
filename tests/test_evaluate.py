@@ -21,7 +21,7 @@ def _ticket(i: int, category: str | None = "ach_return") -> Ticket:
         body=f"Body text for ticket {i}.",
         created_at=datetime(2026, 12, 1, tzinfo=UTC),
         expected_category=category,
-        label_source="ai-drafted" if category else None,
+        label_source="draft" if category else None,
     )
 
 
@@ -138,8 +138,8 @@ def test_cli_passes_generation_options_to_the_provider(
         seen.update(options, base_url=base_url, model=model)
         return FakeProvider({}, fail_with="provider_timeout")
 
-    monkeypatch.setattr("triage.evaluate.OpenAICompatibleProvider", fake_provider)
-    argv = ["--split", "dev", "--provider", "openai", "--model", "qwen3.5"]
+    monkeypatch.setattr("triage.evaluate.HttpProvider", fake_provider)
+    argv = ["--split", "dev", "--provider", "http", "--model", "qwen3.5"]
     argv += ["--max-tokens", "256", "--reasoning-effort", "none", "--seed", "7"]
     assert main(argv) == 0
     assert (seen["max_tokens"], seen["reasoning_effort"], seen["seed"]) == (256, "none", 7)
@@ -153,8 +153,8 @@ def test_cli_default_options_keep_provider_defaults(monkeypatch: pytest.MonkeyPa
         seen.update(options)
         return FakeProvider({}, fail_with="provider_timeout")
 
-    monkeypatch.setattr("triage.evaluate.OpenAICompatibleProvider", fake_provider)
-    assert main(["--split", "dev", "--provider", "openai", "--model", "m"]) == 0
+    monkeypatch.setattr("triage.evaluate.HttpProvider", fake_provider)
+    assert main(["--split", "dev", "--provider", "http", "--model", "m"]) == 0
     assert seen == {}
 
 
@@ -217,8 +217,8 @@ def test_cli_reports_rates_and_passes_timeout(
         seen.update(options)
         return FakeProvider({}, fail_with="provider_timeout")
 
-    monkeypatch.setattr("triage.evaluate.OpenAICompatibleProvider", fake_provider)
-    assert main(["--split", "dev", "--provider", "openai", "--model", "m", "--timeout", "90"]) == 0
+    monkeypatch.setattr("triage.evaluate.HttpProvider", fake_provider)
+    assert main(["--split", "dev", "--provider", "http", "--model", "m", "--timeout", "90"]) == 0
     assert seen == {"timeout_s": 90.0}
     out = capsys.readouterr().out
     for line in ("abstention: 100.0%", "timeouts: 100.0%", "selective_accuracy: 0.000"):
@@ -240,6 +240,6 @@ def test_cli_refuses_bad_generation_options_before_any_call(
     extra: list[str], capsys: pytest.CaptureFixture[str]
 ) -> None:
     with pytest.raises(SystemExit) as exc:
-        main(["--split", "dev", "--provider", "openai", "--model", "m", *extra])
+        main(["--split", "dev", "--provider", "http", "--model", "m", *extra])
     assert exc.value.code == 2
     assert "must be" in capsys.readouterr().err

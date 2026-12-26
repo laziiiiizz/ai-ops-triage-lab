@@ -18,7 +18,7 @@ One SQLite file holds everything. Tickets are not stored: they stay in the data 
 | `web_sessions` | A signed-in browser session (hashed ID) | Yes | `src/triage/web/session.py` |
 | `web_login_tokens_used` | A login token that was already used (hashed) | Rows are only added | `src/triage/web/session.py` |
 | `intake_nonces` | A signed alert message already seen, kept for the replay window | Yes, old rows are removed | `src/triage/intake.py` |
-| `intake_alerts` | An alert received, used to spot repeats | Rows are only added | `src/triage/intake.py` |
+| `intake_alerts` | An alert received; spots repeats and fills the list on the queue page | Rows are only added | `src/triage/intake.py` |
 
 "No" means a trigger refuses UPDATE and DELETE. The other tables have no such trigger.
 

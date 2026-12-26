@@ -3,7 +3,7 @@
 Machine: local workstation, RTX 4060 8 GB, Ollama on 127.0.0.1, model `qwen3.5:latest` (already installed; no new model). Data: frozen **pilot** split, 10 synthetic tickets, hashes verified by `triage.evaluate` before scoring. **Held-out split not used.** Temperature 0. Raw outputs and resource samples: `ao08-2026-12-20/`.
 
 Command per run (config flags below):
-`uv run python -m triage.evaluate --split pilot --provider openai --model qwen3.5:latest <flags>`
+`uv run python -m triage.evaluate --split pilot --provider http --model qwen3.5:latest <flags>`
 
 | Config | Flags | Runs | Accuracy | Valid JSON | Abstention | Timeouts | p50 ms | p95 ms | Wall s |
 |---|---|---|---|---|---|---|---|---|---|

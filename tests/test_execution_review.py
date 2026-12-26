@@ -1,4 +1,4 @@
-"""Execution-ledger findings X1-X8 from an adversarial review (2026-12-20).
+"""Ways the execution ledger could be misused, one test for each.
 
 Each test states the safe behaviour; synthetic data only."""
 
@@ -53,10 +53,10 @@ def started(db: Path, n: int = 1) -> tuple[ExecutionLedger, str, str]:
 S = ExecState
 
 
-# --- X1 (High): a stale executor applies its effect after recovery has settled the run ----
+# A late executor cannot act once recovery settled the run
 
 
-def test_x1_effect_after_reconcile_is_refused(tmp_path: Path) -> None:
+def test_effect_after_reconcile_is_refused(tmp_path: Path) -> None:
     led, r, key = started(tmp_path / "c.db")
     later = AT + LEASE + timedelta(minutes=1)
     assert led.recover_stale(later) == [r]
@@ -69,13 +69,11 @@ def test_x1_effect_after_reconcile_is_refused(tmp_path: Path) -> None:
         led.close()
 
 
-# --- X2 (Medium): finish() leaves UNKNOWN, skipping the read-only reconcile -----------------
-# The executor applied the effect, then its lease ran out. Recovery marks the run UNKNOWN; the
-# executor can still report FAILED, so the ledger says FAILED while the target holds the effect.
+# Only reconcile may settle an UNKNOWN run
 
 
 @pytest.mark.parametrize("to", [S.FAILED, S.SUCCEEDED])
-def test_x2_unknown_is_left_only_by_reconcile(tmp_path: Path, to: ExecState) -> None:
+def test_unknown_is_left_only_by_reconcile(tmp_path: Path, to: ExecState) -> None:
     led, r, key = started(tmp_path / "c.db")
     led.apply_effect(key, "trace_request", AT + timedelta(seconds=3))
     later = AT + LEASE + timedelta(minutes=1)
@@ -89,10 +87,10 @@ def test_x2_unknown_is_left_only_by_reconcile(tmp_path: Path, to: ExecState) -> 
         led.close()
 
 
-# --- X3 (Medium): SUCCEEDED can be recorded with no effect at the target ------------------
+# No SUCCEEDED without an effect at the target
 
 
-def test_x3_succeeded_requires_a_recorded_effect(tmp_path: Path) -> None:
+def test_succeeded_requires_a_recorded_effect(tmp_path: Path) -> None:
     led, r, _ = started(tmp_path / "c.db")
     try:
         with pytest.raises(LedgerError):
@@ -102,10 +100,10 @@ def test_x3_succeeded_requires_a_recorded_effect(tmp_path: Path) -> None:
         led.close()
 
 
-# --- X4 (Medium): anyone can finish another executor's run --------------------------------
+# Only the executor that started a run can finish it
 
 
-def test_x4_only_the_owning_executor_finishes(tmp_path: Path) -> None:
+def test_only_the_owning_executor_finishes(tmp_path: Path) -> None:
     led, r, key = started(tmp_path / "c.db")
     led.apply_effect(key, "trace_request", AT + timedelta(seconds=3))
     try:
@@ -115,12 +113,10 @@ def test_x4_only_the_owning_executor_finishes(tmp_path: Path) -> None:
         led.close()
 
 
-# --- X5 (Medium): unauthenticated caller text is stored unbounded and redacted in quadratic time
-# (R8 remainder: the audit log redacts every value, but the email pattern's local part is
-# unbounded, so a long approver string costs O(n^2) before the refusal is written).
+# A long approver string is refused fast and not stored
 
 
-def test_x5_long_approver_is_refused_fast_and_not_stored(tmp_path: Path) -> None:
+def test_long_approver_is_refused_fast_and_not_stored(tmp_path: Path) -> None:
     import time
     from datetime import UTC
 
@@ -165,10 +161,10 @@ def test_x5_long_approver_is_refused_fast_and_not_stored(tmp_path: Path) -> None
     assert longest < 1_000, f"a refusal stored {longest} characters of caller text"
 
 
-# --- X6 (Low): one stale run that finished meanwhile stops recovery of all the others -----
+# One finished run must not stop recovery of the rest
 
 
-def test_x6_recovery_survives_a_run_that_finished_meanwhile(tmp_path: Path) -> None:
+def test_recovery_survives_a_run_that_finished_meanwhile(tmp_path: Path) -> None:
     db = tmp_path / "c.db"
     led, r1, k1 = started(db, 1)
     led2 = ExecutionLedger(db, busy_timeout_s=0.2)
@@ -196,11 +192,11 @@ def test_x6_recovery_survives_a_run_that_finished_meanwhile(tmp_path: Path) -> N
         led2.close()
 
 
-# --- X7 (Low): any string can execute, including a human principal such as the approver -----
+# Only a service can execute, never the approver
 
 
 @pytest.mark.parametrize("executor", ["human:dana.reviewer", "anyone", ""])
-def test_x7_executor_must_be_a_service_principal(tmp_path: Path, executor: str) -> None:
+def test_executor_must_be_a_service_principal(tmp_path: Path, executor: str) -> None:
     db = tmp_path / "c.db"
     r = approved(db)
     led = ExecutionLedger(db, busy_timeout_s=0.2)
@@ -211,10 +207,10 @@ def test_x7_executor_must_be_a_service_principal(tmp_path: Path, executor: str) 
         led.close()
 
 
-# --- X8 (Low): a time without a zone crashes the ledger instead of being refused -----------
+# A time without a zone is refused
 
 
-def test_x8_naive_time_is_a_refusal_not_a_crash(tmp_path: Path) -> None:
+def test_naive_time_is_a_refusal_not_a_crash(tmp_path: Path) -> None:
     db = tmp_path / "c.db"
     r = approved(db)
     led = ExecutionLedger(db, busy_timeout_s=0.2)

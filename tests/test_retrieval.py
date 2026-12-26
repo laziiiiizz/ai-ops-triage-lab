@@ -20,7 +20,7 @@ def _ticket(i: int, subject: str, body: str, category: str | None) -> Ticket:
         body=body,
         created_at=datetime(2026, 12, 1, tzinfo=UTC),
         expected_category=category,
-        label_source="ai-drafted" if category else None,
+        label_source="draft" if category else None,
     )
 
 

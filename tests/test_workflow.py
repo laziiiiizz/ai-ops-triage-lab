@@ -11,7 +11,9 @@ import pytest
 from triage.approval import Verdict
 from triage.bankstub.store import load_store
 from triage.casestore import CaseStore
+from triage.catalog import openable_tickets
 from triage.identity import SyntheticIdentityProvider, load_directory
+from triage.policy import TIER_BY_CATEGORY, Tier
 from triage.prompting import build_prompt
 from triage.provider import FakeProvider
 from triage.runbooks import categories, load_runbooks
@@ -168,6 +170,23 @@ def test_sanctions_hold_is_escalation_recommend_only(cases: CaseStore) -> None:
         "executable": False,
         "requires_approval": False,
     }
+
+
+@pytest.mark.parametrize("label", ["payment_not_received", "missed_cutoff"])
+def test_mislabeled_bank_ticket_cannot_be_approved(cases: CaseStore, label: str) -> None:
+    strict = [
+        ticket
+        for source, ticket in openable_tickets().values()
+        if source != "helpdesk"
+        and ticket.expected_category
+        and TIER_BY_CATEGORY[ticket.expected_category] is Tier.RECOMMEND_ONLY
+    ]
+    assert len(strict) == 14
+    for ticket in strict:
+        reply = json.dumps({**json.loads(RECORDINGS["T-005"]), "category": label})
+        rt = _rt(cases, ticket, reply)
+        opened = open_case(ticket, rt)
+        assert _decide(rt, opened.request_id).why == "tier2_reject_only", ticket.id
 
 
 def test_category_without_supported_action_fails_closed(cases: CaseStore) -> None:

@@ -14,6 +14,8 @@ FREE_TEXT = [
     "demo_recordings.json",
     "synthetic_reviewers.json",
     "demo_tickets.jsonl",
+    "helpdesk_runbooks.json",
+    "helpdesk_tickets.jsonl",
 ]
 NO_FREE_TEXT = ["splits.json"]  # ticket ids and SHA-256 hex only
 RECORDINGS = "eval_recordings.json"  # model replies beside SHA-256 hex; the replies are scanned

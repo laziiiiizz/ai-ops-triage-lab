@@ -26,7 +26,7 @@ from triage.identity import APPROVER_ROLES, SyntheticIdentityProvider
 from triage.policy import Decision as PolicyDecision
 from triage.policy import PolicyError, Tier, authorize
 from triage.prompting import build_prompt
-from triage.provider import LLMProvider, run_triage
+from triage.provider import ModelProvider, run_triage
 from triage.recommend import policy_version, recommend
 from triage.retrieval import RunbookIndex
 from triage.runbooks import Runbook, categories
@@ -55,7 +55,7 @@ def outcome_label(outcome: str) -> str:
 class Runtime:
     """Built once at startup; the policy version is fixed here, never taken from input."""
 
-    provider: LLMProvider
+    provider: ModelProvider
     provenance: Mapping[str, JsonValue]
     runbooks: tuple[Runbook, ...]
     bank: Store
@@ -150,8 +150,17 @@ def _finish(
     return Outcome(request_id, outcome, why)
 
 
-def open_case(ticket: Ticket, rt: Runtime, opened_by: str = SERVICE_OPENER) -> Outcome:
-    """Triage a ticket and store the case; whoever opens it may not later approve it."""
+def open_case(
+    ticket: Ticket,
+    rt: Runtime,
+    opened_by: str = SERVICE_OPENER,
+    runbooks: tuple[Runbook, ...] | None = None,
+) -> Outcome:
+    """Triage a ticket and store the case; whoever opens it may not later approve it.
+
+    runbooks replaces the default pack for this ticket.
+    """
+    books = rt.runbooks if runbooks is None else runbooks
     text = f"{ticket.subject}\n{ticket.body}"
     text_sha = _sha(text)
     resumed = _resubmission(rt, ticket.id, text_sha)
@@ -159,7 +168,7 @@ def open_case(ticket: Ticket, rt: Runtime, opened_by: str = SERVICE_OPENER) -> O
         return resumed
     request_id = uuid.uuid4().hex
     audit = AuditLog(rt.clock)
-    allowed = categories(rt.runbooks)
+    allowed = categories(books)
     signals: list[JsonValue] = [s.value for s in scan_untrusted(text).signals]
     pii: list[JsonValue] = [k for k in sorted({f.kind.value for f in detect_pii(text)})]
     audit.append(
@@ -201,12 +210,13 @@ def open_case(ticket: Ticket, rt: Runtime, opened_by: str = SERVICE_OPENER) -> O
         )
     audit.append("triage", {**triage, "result": result.model_dump(mode="json")})
 
-    hits = RunbookIndex(rt.runbooks).search(text, k=3)
+    hits = RunbookIndex(books).search(text, k=3)
+    top = hits[0].category if hits else None
     audit.append(
         "retrieval",
         {
             "runbooks": [h.runbook_id for h in hits],
-            "top_matches_category": bool(hits) and hits[0].category == result.category,
+            "top_matches_category": top == result.category,
         },
     )
     audit.append("lookup", {"tier": 0, "read_only": True, "payments": _lookup(rt.bank, text)})
@@ -226,7 +236,7 @@ def open_case(ticket: Ticket, rt: Runtime, opened_by: str = SERVICE_OPENER) -> O
             opened_by=opened_by,
         )
     try:
-        decision = authorize(result, action)
+        decision = authorize(result, action, runbook_category=top)
     except PolicyError:
         return _finish(
             rt,

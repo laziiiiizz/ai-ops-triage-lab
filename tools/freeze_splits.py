@@ -34,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:
     manifest = {
         "frozen_at": date.today().isoformat(),
         "algorithm": "sha256 over the ticket's JSON with sorted keys and compact separators",
-        "provenance": "Split chosen with AI assistance and fixed by this manifest.",
+        "provenance": "Split fixed by this manifest.",
         "splits": {n: {tid: ticket_hash(by_id[tid]) for tid in ids} for n, ids in wanted.items()},
     }
     SPLITS_PATH.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")

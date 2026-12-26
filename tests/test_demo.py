@@ -1,3 +1,4 @@
+import json
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -85,4 +86,16 @@ def test_heldout_ticket_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture
     with pytest.raises(SystemExit) as exc:
         main([*args, "--recordings", RECORDINGS])
     assert exc.value.code == 2
-    assert "not in the dev or pilot split or the demo set" in capsys.readouterr().err
+    assert "is not a dev, pilot, demo or helpdesk ticket" in capsys.readouterr().err
+
+
+def test_a_helpdesk_ticket_opens_with_helpdesk_runbooks(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    reply = {"category": "vpn_connection", "priority": "low", "confidence": 0.9, "summary": "s"}
+    replies = tmp_path / "replies.json"
+    replies.write_text(json.dumps({"T-104": json.dumps(reply)}), encoding="utf-8")
+    db = str(tmp_path / "c.db")
+    assert main(["open", "--db", db, "--ticket", "T-104", "--recordings", str(replies)]) == 0
+    out = capsys.readouterr().out
+    assert "outcome: awaiting_review" in out and "RB-16" in out

@@ -18,6 +18,7 @@ from typing import NamedTuple
 MAX_BODY = 64 * 1024
 WINDOW_S = 300
 MIN_KEY_BYTES = 32
+MAX_NAME = 200
 _NONCE = re.compile(r"[A-Za-z0-9_-]{16,64}")
 _TIMESTAMP = re.compile(r"[0-9]{1,12}")
 _SIGNATURE = re.compile(r"sha256=([0-9a-f]{64})")
@@ -25,7 +26,7 @@ _SCHEMA = """
 CREATE TABLE IF NOT EXISTS intake_nonces (nonce TEXT PRIMARY KEY, ts INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS intake_alerts (
     alert_key TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, starts_at TEXT NOT NULL,
-    received_at INTEGER NOT NULL
+    received_at INTEGER NOT NULL, name TEXT NOT NULL DEFAULT ''
 );
 """
 
@@ -39,14 +40,51 @@ class IntakeResult:
     resolved: tuple[str, ...] = ()
 
 
+class StoredAlert(NamedTuple):
+    name: str
+    starts_at: str
+    received_at: int
+
+
 class _Alert(NamedTuple):
     fingerprint: str
     starts_at: str
     status: str
+    name: str
 
 
 def _refused(code: str, status: int) -> IntakeResult:
     return IntakeResult(code, status)
+
+
+def _connect(path: Path | str, busy_timeout_s: float = 5.0) -> sqlite3.Connection:
+    db = sqlite3.connect(str(path), timeout=busy_timeout_s, isolation_level=None)
+    db.executescript(_SCHEMA)
+    if not _has_name(db):
+        db.execute("BEGIN IMMEDIATE")
+        # Another process may have added it during the wait
+        if not _has_name(db):
+            db.execute("ALTER TABLE intake_alerts ADD COLUMN name TEXT NOT NULL DEFAULT ''")
+        db.execute("COMMIT")
+    return db
+
+
+def _has_name(db: sqlite3.Connection) -> bool:
+    return any(row[1] == "name" for row in db.execute("PRAGMA table_info(intake_alerts)"))
+
+
+def recent_alerts(path: Path | str, limit: int = 50) -> list[StoredAlert]:
+    """The newest stored alerts first."""
+    db = _connect(path)
+    try:
+        rows = db.execute(
+            "SELECT name, starts_at, received_at FROM intake_alerts "
+            "ORDER BY received_at DESC, rowid DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+    finally:
+        db.close()
+    return [StoredAlert(*row) for row in rows]
 
 
 class AlertIntake:
@@ -56,8 +94,7 @@ class AlertIntake:
         if len(key) < MIN_KEY_BYTES:
             raise ValueError(f"intake key must be at least {MIN_KEY_BYTES} bytes")
         self._key = key
-        self._db = sqlite3.connect(str(path), timeout=busy_timeout_s, isolation_level=None)
-        self._db.executescript(_SCHEMA)
+        self._db = _connect(path, busy_timeout_s)
 
     def close(self) -> None:
         self._db.close()
@@ -99,15 +136,15 @@ class AlertIntake:
             if fresh == 0:
                 self._db.execute("ROLLBACK")
                 return _refused("replayed", 409)
-            for fingerprint, starts_at, status in alerts:
+            for fingerprint, starts_at, status, name in alerts:
                 # Not stored: a resolve that arrives first must not hide the alert itself
                 if status == "resolved":
                     resolved.append(fingerprint)
                     continue
                 key = hashlib.sha256(f"{fingerprint}\n{starts_at}".encode()).hexdigest()
                 added = self._db.execute(
-                    "INSERT OR IGNORE INTO intake_alerts VALUES (?, ?, ?, ?)",
-                    (key, fingerprint, starts_at, now),
+                    "INSERT OR IGNORE INTO intake_alerts VALUES (?, ?, ?, ?, ?)",
+                    (key, fingerprint, starts_at, now, name),
                 ).rowcount
                 (new if added else duplicate).append(fingerprint)
             self._db.execute("COMMIT")
@@ -116,6 +153,23 @@ class AlertIntake:
                 self._db.execute("ROLLBACK")
             raise
         return IntakeResult("accepted", 202, tuple(new), tuple(duplicate), tuple(resolved))
+
+
+def _name(alert: dict[str, object]) -> str:
+    labels = alert.get("labels")
+    name = labels.get("alertname") if isinstance(labels, dict) else None
+    if not isinstance(name, str):
+        return ""
+    return name[:MAX_NAME].encode("utf-8", "replace").decode()
+
+
+def _is_text(value: str) -> bool:
+    # JSON can carry half of a surrogate pair, which SQLite cannot store
+    try:
+        value.encode()
+    except UnicodeEncodeError:
+        return False
+    return True
 
 
 def _alerts(body: bytes) -> list[_Alert] | None:
@@ -134,7 +188,9 @@ def _alerts(body: bytes) -> list[_Alert] | None:
         status = alert.get("status")
         if not (isinstance(fingerprint, str) and fingerprint and isinstance(starts_at, str)):
             return None
+        if not (_is_text(fingerprint) and _is_text(starts_at)):
+            return None
         if status not in ("firing", "resolved"):
             return None
-        out.append(_Alert(fingerprint, starts_at, status))
+        out.append(_Alert(fingerprint, starts_at, status, _name(alert)))
     return out
