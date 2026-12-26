@@ -1,6 +1,6 @@
 """Simulated execution of approved tier-1 actions, recorded in a durable SQLite ledger.
 
-The CaseStore approval row is the only approval record (ER-011); an execution references it
+The CaseStore approval row is the only approval record; an execution references it
 and consumes it once. Two windows stay separate: the case review window (24 h, a reviewer
 may decide) and the execution authorization window (15 min after approval, the action may
 start). Nothing leaves this process: the target is a table that records simulated effects,

@@ -1,5 +1,5 @@
 """Builds an MVP runtime from public modules only: recorded model replies, synthetic
-reviewers, a controllable clock. Tolerates the R6 token change (issue takes reason= or not)."""
+reviewers, a controllable clock. Works whether issue takes reason= or not."""
 
 from __future__ import annotations
 
