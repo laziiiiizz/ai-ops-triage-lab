@@ -14,7 +14,7 @@ from triage.schema import TriageResult
 class Tier(IntEnum):
     AUTO_READ_ONLY = 0  # lookups only; runs without a person
     ONE_APPROVER = 1  # drafts such as customer replies or trace requests; one approver
-    RECOMMEND_ONLY = 2  # money movement or hold release; the system only recommends
+    RECOMMEND_ONLY = 2  # money, holds, identity or access; the system only recommends
 
 
 class PolicyError(LookupError):
@@ -35,6 +35,17 @@ TIER_BY_CATEGORY = MappingProxyType(
         "stop_payment": Tier.RECOMMEND_ONLY,
         "payment_not_received": Tier.ONE_APPROVER,
         "missed_cutoff": Tier.ONE_APPROVER,
+        # A mislabeled password or access request must still stay with a person
+        "password_reset": Tier.RECOMMEND_ONLY,
+        "account_lockout": Tier.RECOMMEND_ONLY,
+        "mfa_device_change": Tier.RECOMMEND_ONLY,
+        "access_request": Tier.RECOMMEND_ONLY,
+        "phishing_report": Tier.RECOMMEND_ONLY,
+        "vpn_connection": Tier.RECOMMEND_ONLY,
+        "email_delivery": Tier.RECOMMEND_ONLY,
+        "software_install": Tier.RECOMMEND_ONLY,
+        "hardware_fault": Tier.RECOMMEND_ONLY,
+        "printer_scanner": Tier.RECOMMEND_ONLY,
     }
 )
 

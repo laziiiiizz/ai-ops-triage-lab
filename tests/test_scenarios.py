@@ -36,6 +36,6 @@ def test_catalog_never_offers_heldout_tickets() -> None:
     heldout = set(load_manifest().splits["heldout"])
     offered = openable_tickets()
     assert heldout.isdisjoint(offered)
-    assert {s for s, _ in offered.values()} == {"dev", "pilot", "demo"}
+    assert {s for s, _ in offered.values()} == {"dev", "pilot", "demo", "helpdesk"}
     with pytest.raises(LookupError):
         openable_ticket(sorted(heldout)[0])

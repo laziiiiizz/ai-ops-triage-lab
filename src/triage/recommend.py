@@ -25,6 +25,16 @@ RECOMMENDED_ACTION: Mapping[str, Action | None] = MappingProxyType(
         "stop_payment": Action.STOP_PAYMENT,  # RB-12
         "payment_not_received": Action.TRACE_REQUEST,  # RB-05
         "missed_cutoff": Action.DRAFT_REPLY,  # RB-07
+        "password_reset": Action.DRAFT_REPLY,  # RB-13: identity check first
+        "account_lockout": Action.DRAFT_REPLY,  # RB-14
+        "mfa_device_change": Action.DRAFT_REPLY,  # RB-15
+        "vpn_connection": Action.DRAFT_REPLY,  # RB-16
+        "email_delivery": Action.DRAFT_REPLY,  # RB-17
+        "access_request": Action.DRAFT_REPLY,  # RB-18
+        "software_install": Action.DRAFT_REPLY,  # RB-19
+        "hardware_fault": Action.DRAFT_REPLY,  # RB-20
+        "printer_scanner": Action.DRAFT_REPLY,  # RB-21
+        "phishing_report": Action.ESCALATE,  # RB-22: security handles it
     }
 )
 

@@ -17,11 +17,11 @@ from pathlib import Path
 
 import uvicorn
 
-from triage.catalog import openable_tickets
+from triage.catalog import openable_tickets, runbooks_for
 from triage.demo import identity_from_env
 from triage.prompting import build_prompt
 from triage.provider import FakeProvider, HttpProvider, ModelProvider
-from triage.runbooks import DATA_DIR, categories, load_runbooks
+from triage.runbooks import DATA_DIR, categories
 from triage.web.app import check_bind_host, create_app
 
 INTAKE_KEY_ENV = "AIOPS_INTAKE_KEY"
@@ -48,10 +48,9 @@ def _provider(model: str | None) -> tuple[ModelProvider, dict[str, str]]:
             reasoning_effort="none",
         )
         return provider, {"provider": "http", "model": model}
-    allowed = categories(load_runbooks())
     replies = json.loads((DATA_DIR / "demo_recordings.json").read_text(encoding="utf-8"))
     recordings = {
-        build_prompt(ticket, allowed): replies[tid]
+        build_prompt(ticket, categories(runbooks_for(tid))): replies[tid]
         for tid, (_, ticket) in openable_tickets().items()
         if tid in replies
     }

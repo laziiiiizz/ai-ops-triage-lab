@@ -26,7 +26,7 @@ from triage.approval import Verdict
 from triage.audit import AuditChainError, JsonValue
 from triage.bankstub.store import load_store
 from triage.casestore import CaseStore
-from triage.catalog import openable_ticket
+from triage.catalog import openable_ticket, runbooks_for
 from triage.identity import IdentityError, SyntheticIdentityProvider, load_directory
 from triage.prompting import build_prompt
 from triage.provider import (
@@ -81,7 +81,7 @@ def _provider(
     if args.provider == "fake":
         recordings = Path(args.recordings)
         by_id = json.loads(recordings.read_text(encoding="utf-8"))
-        prompt = build_prompt(ticket, categories(load_runbooks()))
+        prompt = build_prompt(ticket, categories(runbooks_for(ticket.id)))
         info: dict[str, JsonValue] = {
             "provider": "fake",
             "model": "recorded-replies",
@@ -235,7 +235,7 @@ def _open(parser: argparse.ArgumentParser, args: argparse.Namespace, db: CaseSto
         provider, info = _provider(args, ticket)
     except ValueError as exc:
         parser.error(str(exc))
-    out = open_case(ticket, _runtime(db, provider, info))
+    out = open_case(ticket, _runtime(db, provider, info), runbooks=runbooks_for(ticket.id))
     _print_trail(db, out.request_id)
     print(f"request_id: {out.request_id}")
     print(f"outcome: {out.outcome}" + (f" ({out.why})" if out.why else ""))

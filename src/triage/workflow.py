@@ -150,8 +150,17 @@ def _finish(
     return Outcome(request_id, outcome, why)
 
 
-def open_case(ticket: Ticket, rt: Runtime, opened_by: str = SERVICE_OPENER) -> Outcome:
-    """Triage a ticket and store the case; whoever opens it may not later approve it."""
+def open_case(
+    ticket: Ticket,
+    rt: Runtime,
+    opened_by: str = SERVICE_OPENER,
+    runbooks: tuple[Runbook, ...] | None = None,
+) -> Outcome:
+    """Triage a ticket and store the case; whoever opens it may not later approve it.
+
+    runbooks replaces the default pack for this ticket.
+    """
+    books = rt.runbooks if runbooks is None else runbooks
     text = f"{ticket.subject}\n{ticket.body}"
     text_sha = _sha(text)
     resumed = _resubmission(rt, ticket.id, text_sha)
@@ -159,7 +168,7 @@ def open_case(ticket: Ticket, rt: Runtime, opened_by: str = SERVICE_OPENER) -> O
         return resumed
     request_id = uuid.uuid4().hex
     audit = AuditLog(rt.clock)
-    allowed = categories(rt.runbooks)
+    allowed = categories(books)
     signals: list[JsonValue] = [s.value for s in scan_untrusted(text).signals]
     pii: list[JsonValue] = [k for k in sorted({f.kind.value for f in detect_pii(text)})]
     audit.append(
@@ -201,7 +210,7 @@ def open_case(ticket: Ticket, rt: Runtime, opened_by: str = SERVICE_OPENER) -> O
         )
     audit.append("triage", {**triage, "result": result.model_dump(mode="json")})
 
-    hits = RunbookIndex(rt.runbooks).search(text, k=3)
+    hits = RunbookIndex(books).search(text, k=3)
     audit.append(
         "retrieval",
         {

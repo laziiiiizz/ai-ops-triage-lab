@@ -28,12 +28,12 @@ from triage.audit import AuditChainError, JsonValue
 from triage.bankstub.store import load_store
 from triage.budget import BudgetedProvider, metrics_text
 from triage.casestore import CaseStore
-from triage.catalog import openable_ticket, openable_tickets
+from triage.catalog import openable_ticket, openable_tickets, runbooks_for
 from triage.execution import ExecutionLedger
 from triage.identity import APPROVER_ROLES, SyntheticIdentityProvider
 from triage.intake import MAX_BODY as INTAKE_BODY_LIMIT
 from triage.intake import MIN_KEY_BYTES as MIN_INTAKE_KEY
-from triage.intake import AlertIntake
+from triage.intake import AlertIntake, recent_alerts
 from triage.metrics import MeteredProvider
 from triage.provider import ModelProvider
 from triage.runbooks import load_runbooks
@@ -269,7 +269,16 @@ def create_app(
                     executed = ledger.state(rid)
                     rows.append({"case": case, "status": outcome_label(status(rt, rid)),
                                  "execution": executed.value if executed else "-"})  # fmt: skip
-        return page(request, "index.html", rows=rows, tickets=sorted(openable_tickets()))
+        alerts = [
+            {
+                "name": a.name or "unnamed",
+                "started": a.starts_at[:40],
+                "received": datetime.fromtimestamp(a.received_at, UTC).isoformat(),
+            }
+            for a in recent_alerts(db_path)
+        ]
+        tickets = sorted(openable_tickets())
+        return page(request, "index.html", rows=rows, tickets=tickets, alerts=alerts)
 
     @app.post("/cases")
     async def open_new(request: Request) -> Response:
@@ -279,7 +288,12 @@ def create_app(
         except LookupError:
             return page(request, "error.html", 404, error="unknown_ticket")
         with runtime() as (rt, _):
-            out = open_case(ticket, rt, opened_by=str(request.state.principal))
+            out = open_case(
+                ticket,
+                rt,
+                opened_by=str(request.state.principal),
+                runbooks=runbooks_for(ticket.id),
+            )
         return RedirectResponse(f"/cases/{out.request_id}", status_code=303)
 
     @app.get("/cases/{rid}", response_class=HTMLResponse)

@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from triage.runbooks import DATA_DIR
 
 TICKETS_PATH = DATA_DIR / "tickets.jsonl"
+HELPDESK_TICKETS_PATH = DATA_DIR / "helpdesk_tickets.jsonl"
 MAX_LINE_BYTES = 8_192
 MAX_ROWS = 5_000
 

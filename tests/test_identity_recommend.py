@@ -7,7 +7,7 @@ import pytest
 from triage.identity import IdentityError, SyntheticIdentityProvider, load_directory
 from triage.policy import ACTION_TIER, TIER_BY_CATEGORY, Action, Tier
 from triage.recommend import RECOMMENDED_ACTION, policy_version, recommend
-from triage.runbooks import categories, load_runbooks
+from triage.runbooks import HELPDESK_RUNBOOKS_PATH, categories, load_runbooks
 
 IDP = SyntheticIdentityProvider(b"k" * 32, load_directory())
 ARGS = ("human:dana.reviewer", "a" * 32, "approve", "c" * 64)
@@ -57,7 +57,8 @@ def test_recovery_and_l1_roles_are_not_approver_roles() -> None:
 
 
 def test_every_category_is_mapped_and_unknown_fails_closed() -> None:
-    assert set(RECOMMENDED_ACTION) == categories(load_runbooks()) == set(TIER_BY_CATEGORY)
+    both = load_runbooks() + load_runbooks(HELPDESK_RUNBOOKS_PATH)
+    assert set(RECOMMENDED_ACTION) == categories(both) == set(TIER_BY_CATEGORY)
     assert recommend("not_a_category") is None
     assert recommend("fx_rate_dispute") is None
 

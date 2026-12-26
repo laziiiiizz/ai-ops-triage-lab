@@ -12,7 +12,7 @@ from triage.policy import (
     execution_allowed,
     tier_for,
 )
-from triage.runbooks import categories, load_runbooks
+from triage.runbooks import HELPDESK_RUNBOOKS_PATH, categories, load_runbooks
 from triage.schema import NeedsReview, Priority, TriageResult, parse_triage
 
 # Pinned on purpose: changing a tier must be a deliberate, reviewed edit of this table
@@ -29,6 +29,16 @@ EXPECTED = {
     "stop_payment": Tier.RECOMMEND_ONLY,
     "payment_not_received": Tier.ONE_APPROVER,
     "missed_cutoff": Tier.ONE_APPROVER,
+    "password_reset": Tier.RECOMMEND_ONLY,
+    "account_lockout": Tier.RECOMMEND_ONLY,
+    "mfa_device_change": Tier.RECOMMEND_ONLY,
+    "access_request": Tier.RECOMMEND_ONLY,
+    "phishing_report": Tier.RECOMMEND_ONLY,
+    "vpn_connection": Tier.RECOMMEND_ONLY,
+    "email_delivery": Tier.RECOMMEND_ONLY,
+    "software_install": Tier.RECOMMEND_ONLY,
+    "hardware_fault": Tier.RECOMMEND_ONLY,
+    "printer_scanner": Tier.RECOMMEND_ONLY,
 }
 
 
@@ -39,7 +49,8 @@ def _result(
 
 
 def test_table_covers_exactly_the_runbook_categories() -> None:
-    assert set(TIER_BY_CATEGORY) == categories(load_runbooks())
+    both = load_runbooks() + load_runbooks(HELPDESK_RUNBOOKS_PATH)
+    assert set(TIER_BY_CATEGORY) == categories(both)
 
 
 @pytest.mark.parametrize(("category", "tier"), sorted(EXPECTED.items()))

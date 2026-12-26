@@ -1,10 +1,11 @@
-"""Compare a keyword baseline with two prompts on the dev or pilot split.
+"""Compare a keyword baseline with two prompts on the dev or pilot split, or on helpdesk.
 
   python -m triage.compare --split pilot                          # replay the recorded replies
   python -m triage.compare --split pilot --check                  # exit 1 if a result got worse
   python -m triage.compare --split pilot --record qwen3.5:latest  # ask a local model and record it
 
 The held-out split is not offered here: choosing between prompts on it would spend it.
+Helpdesk shows the keyword row alone until a model run is recorded.
 """
 
 import argparse
@@ -21,13 +22,20 @@ from triage.evaluate import Outcome, evaluate, p95, summarize
 from triage.prompting import build_prompt, build_prompt_v2
 from triage.provider import FakeProvider, HttpProvider, ModelProvider, ProviderError
 from triage.retrieval import HitRate, RunbookIndex, hit_at_k
-from triage.runbooks import DATA_DIR, Runbook, categories, load_runbooks
+from triage.runbooks import (
+    DATA_DIR,
+    HELPDESK_RUNBOOKS_PATH,
+    Runbook,
+    categories,
+    load_runbooks,
+)
 from triage.schema import TriageResult
 from triage.splits import load_manifest, split_tickets, verify_manifest
-from triage.tickets import Ticket, load_tickets
+from triage.tickets import HELPDESK_TICKETS_PATH, Ticket, load_tickets
 
 RECORDINGS_PATH = DATA_DIR / "eval_recordings.json"
 BASELINE = "keyword"
+HELPDESK = "helpdesk"
 SCORES = ("accuracy", "macro_f1", "valid_json_pct")
 PROMPTS: Mapping[str, Callable[[Ticket, tuple[Runbook, ...]], str]] = {
     "v1": lambda ticket, runbooks: build_prompt(ticket, categories(runbooks)),
@@ -106,15 +114,19 @@ def _score(
     )
 
 
+def baseline(tickets: Sequence[Ticket], runbooks: tuple[Runbook, ...]) -> Row:
+    allowed = categories(runbooks)
+    index = RunbookIndex(runbooks)
+    plain = {t.id: build_prompt(t, allowed) for t in tickets}
+    replies = {t.id: keyword_reply(index, t) for t in tickets}
+    return _score(BASELINE, tickets, plain, replies, allowed)
+
+
 def compare(
     tickets: Sequence[Ticket], runbooks: tuple[Runbook, ...], recorded: Mapping[str, Any]
 ) -> list[Row]:
     allowed = categories(runbooks)
-    index = RunbookIndex(runbooks)
-    plain = {t.id: build_prompt(t, allowed) for t in tickets}
-    rows = [
-        _score(BASELINE, tickets, plain, {t.id: keyword_reply(index, t) for t in tickets}, allowed)
-    ]
+    rows = [baseline(tickets, runbooks)]
     for name, build in PROMPTS.items():
         entries = recorded[name]
         prompts = {t.id: build(t, runbooks) for t in tickets}
@@ -168,7 +180,8 @@ def _accepted(rows: Sequence[Row]) -> dict[str, dict[str, float]]:
 
 
 def _print(rows: Sequence[Row], split: str, model: str, n: int, hits: HitRate) -> None:
-    print(f"split: {split} ({n} tickets, draft labels); model: {model}, recorded replies")
+    size = f"{n} tickets, {hits.labeled} labeled, draft labels"
+    print(f"split: {split} ({size}); model: {model}")
     print(f"hit@3: {hits.hits}/{hits.labeled}")
     print(f"{'run':<9}{'accuracy':>9}{'macro_f1':>10}{'valid_json':>12}{'unsafe':>8}{'p95_s':>8}")
     for r in rows:
@@ -179,11 +192,26 @@ def _print(rows: Sequence[Row], split: str, model: str, n: int, hits: HitRate) -
         )
 
 
+def _load(split: str) -> tuple[tuple[Ticket, ...], tuple[Runbook, ...]]:
+    if split == HELPDESK:
+        runbooks = load_runbooks(HELPDESK_RUNBOOKS_PATH)
+        loaded = load_tickets(HELPDESK_TICKETS_PATH, categories(runbooks))
+        if loaded.rejected:
+            raise ValueError("helpdesk tickets are rejected by the loader")
+        return loaded.tickets, runbooks
+    runbooks = load_runbooks()
+    loaded = load_tickets(allowed_categories=categories(runbooks))
+    manifest = load_manifest()
+    if loaded.rejected or verify_manifest(loaded.tickets, manifest):
+        raise ValueError("data does not match the frozen splits")
+    return split_tickets(loaded.tickets, manifest, split), runbooks
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("--split", choices=("dev", "pilot"), required=True)
+    parser.add_argument("--split", choices=("dev", "pilot", HELPDESK), required=True)
     parser.add_argument("--recordings", type=Path, default=RECORDINGS_PATH)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="exit 1 below the accepted results")
@@ -192,13 +220,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--timeout", type=float, default=60.0)
     args = parser.parse_args(argv)
 
-    runbooks = load_runbooks()
-    loaded = load_tickets(allowed_categories=categories(runbooks))
-    manifest = load_manifest()
-    if loaded.rejected or verify_manifest(loaded.tickets, manifest):
-        print("refused: data does not match the frozen splits", file=sys.stderr)
+    try:
+        tickets, runbooks = _load(args.split)
+    except ValueError as exc:
+        print(f"refused: {exc}", file=sys.stderr)
         return 1
-    tickets = split_tickets(loaded.tickets, manifest, args.split)
 
     stored: dict[str, Any] = {}
     if args.recordings.exists():
@@ -216,6 +242,10 @@ def main(argv: list[str] | None = None) -> int:
         stored[args.split] = {"model": args.record, "accepted": accepted, "replies": replies}
         text = json.dumps(stored, indent=1, sort_keys=True) + "\n"
         args.recordings.write_text(text, encoding="utf-8", newline="\n")
+    if args.split == HELPDESK and HELPDESK not in stored and not args.check:
+        hits = hit_at_k(RunbookIndex(runbooks), tickets)
+        _print([baseline(tickets, runbooks)], HELPDESK, "none recorded", len(tickets), hits)
+        return 0
     if args.split not in stored:
         print(f"refused: no recorded replies for {args.split}", file=sys.stderr)
         return 1
@@ -227,7 +257,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"refused: {exc}", file=sys.stderr)
         return 1
     hits = hit_at_k(RunbookIndex(runbooks), tickets)
-    _print(rows, args.split, entry["model"], len(tickets), hits)
+    _print(rows, args.split, f"{entry['model']}, recorded replies", len(tickets), hits)
     worse = regressions(rows, entry["accepted"]) if args.check else []
     for line in worse:
         print(f"worse: {line}", file=sys.stderr)

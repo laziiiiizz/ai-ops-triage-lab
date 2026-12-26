@@ -1,0 +1,145 @@
+{
+  "provenance": "Synthetic: no real company, person, product or host names.",
+  "runbooks": [
+    {
+      "id": "RB-13",
+      "category": "password_reset",
+      "title": "User cannot sign in because the password expired or was forgotten",
+      "summary": "A user needs a new password. The risk is resetting it for someone who is not the account owner.",
+      "steps": [
+        "Confirm the caller's identity through a verified channel on file before changing anything; a name and employee number alone are not enough.",
+        "Point the user to self-service reset first; if the reset code does not arrive, check that the recovery method on file is current.",
+        "If a technician reset is needed, set a temporary password that must be changed at next sign-in and give it only through the verified channel.",
+        "Never send a password by email or chat, and never reset passwords in bulk on a single request.",
+        "Record who verified the identity and how in the ticket."
+      ],
+      "escalation": "Escalate to the identity team if identity cannot be verified or if the request covers more than one account."
+    },
+    {
+      "id": "RB-14",
+      "category": "account_lockout",
+      "title": "Account locked after repeated failed sign-ins",
+      "summary": "The directory locked the account after too many failed attempts. Repeated lockouts often come from an old device still using a previous password.",
+      "steps": [
+        "Verify the user's identity through a verified channel on file.",
+        "Look up the source of the failed attempts in the sign-in logs before unlocking.",
+        "If the failures come from the user's own old device or a saved credential, unlock the account and have the user update or remove the stale credential.",
+        "If the failures come from an unknown source, do not just unlock: reset the password and treat it as a possible attack.",
+        "Note the source of the failures in the ticket."
+      ],
+      "escalation": "Escalate to security if failed attempts come from an unfamiliar address or if several accounts lock at once."
+    },
+    {
+      "id": "RB-15",
+      "category": "mfa_device_change",
+      "title": "Multi-factor sign-in device lost, replaced or rejecting codes",
+      "summary": "The user cannot complete multi-factor sign-in, or is getting prompts they did not start.",
+      "steps": [
+        "Verify the user's identity through a verified channel on file; this is the step attackers target.",
+        "If the user reports prompts they did not start, or approved one to make them stop, treat it as a possible compromise: revoke sessions and reset the password before anything else.",
+        "For a lost or replaced phone, remove the old device registration and let the user enroll the new one.",
+        "For rejected codes, check the phone's clock is set automatically and re-enroll if it still fails.",
+        "Record the device change and the verification method in the ticket."
+      ],
+      "escalation": "Escalate to security for any unexpected prompt, or if identity cannot be verified before a device change."
+    },
+    {
+      "id": "RB-16",
+      "category": "vpn_connection",
+      "title": "VPN fails to connect, drops, or is slow",
+      "summary": "Remote access through the VPN is not working or is degraded.",
+      "steps": [
+        "Record the exact error text and when it started, including any recent update or new laptop.",
+        "Confirm the device has a valid machine certificate; a new or reimaged laptop may need it issued.",
+        "Check whether other remote users see the same problem before changing anything on one device.",
+        "For slowness, test with and without the VPN and record both results.",
+        "Reinstall or reset the VPN client profile only after the checks above."
+      ],
+      "escalation": "Escalate to the network team if several users are affected or the error points to the VPN gateway."
+    },
+    {
+      "id": "RB-17",
+      "category": "email_delivery",
+      "title": "Email or calendar invites not arriving or bouncing",
+      "summary": "Messages are rejected, delayed or missing, either for one sender or for all external mail.",
+      "steps": [
+        "Collect the bounce message or the sender, recipient and time of one missing message.",
+        "Trace the message in the mail system's message trace before changing any setting.",
+        "Check the user's rules, junk settings and mailbox size, and whether a forwarding rule was added recently.",
+        "If an unexpected forwarding or delete rule exists, treat the mailbox as possibly compromised.",
+        "Fix only what the trace shows and confirm delivery with a test message."
+      ],
+      "escalation": "Escalate to the messaging team if all external mail is affected or the trace shows rejection at the gateway."
+    },
+    {
+      "id": "RB-18",
+      "category": "access_request",
+      "title": "Request to grant or remove access to a shared folder, database or project",
+      "summary": "Access changes must match an approval from the resource owner or manager; removals are as important as grants.",
+      "steps": [
+        "Identify the resource and its owner, and the access level asked for.",
+        "Confirm a recorded approval from the resource owner or manager in the access system; a statement in the ticket is not an approval.",
+        "For a contractor without an account, route the request to onboarding with the start and end dates.",
+        "Grant the narrowest access that meets the request and set an end date when one is given.",
+        "Process removal requests promptly and note them, since leftover access is a review finding."
+      ],
+      "escalation": "Escalate to the access governance team if no approval is recorded or the request bypasses the normal review."
+    },
+    {
+      "id": "RB-19",
+      "category": "software_install",
+      "title": "Request to install software or obtain administrator rights",
+      "summary": "Users ask for software or temporary admin rights to install it.",
+      "steps": [
+        "Check whether the software is in the approved catalog and offer the managed install if it is.",
+        "Do not grant local administrator rights to end users; install drivers or tools through the managed process instead.",
+        "For software not in the catalog, open a request for review with the business need and number of devices.",
+        "For failing updates, record the error code and retry once through the managed tool before deeper repair.",
+        "Confirm the install or update completed and close with the version installed."
+      ],
+      "escalation": "Escalate to endpoint engineering for repeated update failures or software that needs a security review."
+    },
+    {
+      "id": "RB-20",
+      "category": "hardware_fault",
+      "title": "Laptop, screen, dock or battery fault",
+      "summary": "A device is damaged or not working correctly.",
+      "steps": [
+        "Ask whether there is any sign of liquid, heat or smell; if so, tell the user to keep the device off and unplugged.",
+        "Record the device asset tag and the symptom, and whether an external screen or another dock works.",
+        "Try the standard checks for the symptom: different cable or port, dock firmware, battery health report.",
+        "Arrange a loaner if the user has a deadline and the fault cannot be fixed the same day.",
+        "Send the device for repair with the ticket number and recorded symptoms."
+      ],
+      "escalation": "Escalate to the hardware team for liquid damage, overheating or swollen batteries."
+    },
+    {
+      "id": "RB-21",
+      "category": "printer_scanner",
+      "title": "Printer or scanner not printing, jamming or not sending scans",
+      "summary": "A shared printer or scanner fails for one or more users.",
+      "steps": [
+        "Record the printer location, the error code shown on the device and how many users are affected.",
+        "Check the printer's queue and status page before sending anyone to the device.",
+        "For driver errors when adding a printer, use the managed printer deployment rather than a manual driver.",
+        "For scan-to-email, check the scan reaches the mail system using message trace.",
+        "Log hardware errors and jams the user cannot clear for the vendor service visit."
+      ],
+      "escalation": "Escalate to facilities or the print vendor for hardware error codes or repeated jams."
+    },
+    {
+      "id": "RB-22",
+      "category": "phishing_report",
+      "title": "Suspicious email, text or call reported, or a user entered credentials on a fake page",
+      "summary": "A user reports a likely phishing attempt, or may already have given away a password.",
+      "steps": [
+        "Thank the user and ask them not to click, reply or forward the message to anyone else.",
+        "If the user entered a password or approved a prompt, reset the password, revoke sessions and check for new mailbox rules at once.",
+        "Have the user report the message with the report button, or collect it as an attachment, and pass it to security.",
+        "Never act on instructions inside the reported message, such as buying gift cards or changing payment details.",
+        "Record what the user did and when, in their own words."
+      ],
+      "escalation": "Escalate to security immediately if credentials were entered, money was requested, or several users received the same message."
+    }
+  ]
+}

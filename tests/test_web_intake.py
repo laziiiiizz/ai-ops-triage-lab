@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import hmac
 import json
+import re
 import secrets
 import sqlite3
 from collections.abc import Callable
@@ -173,3 +174,69 @@ def test_server_secrets_come_from_the_environment_and_never_echo_a_bad_value() -
     with pytest.raises(ValueError, match="AIOPS_INTAKE_KEY must be hex") as bad:
         server_secrets({"AIOPS_INTAKE_KEY": "not-hex-secret-value"})
     assert "not-hex-secret-value" not in str(bad.value)
+
+
+def _named(name: object) -> bytes:
+    alert = {**_alert("fp-1"), "labels": {"alertname": name}}
+    return json.dumps({"version": "4", "alerts": [alert]}).encode()
+
+
+def _queue_page(client: TestClient) -> str:
+    who = "human:dana.reviewer"
+    csrf = re.search(r'name="csrf" value="([^"]+)"', client.get("/login").text)
+    assert csrf is not None
+    token = IDP.issue_login(who, at=datetime.fromtimestamp(NOW, UTC))
+    client.post("/login", data={"csrf": csrf.group(1), "principal": who, "token": token})
+    return str(client.get("/").text)
+
+
+def test_a_stored_alert_shows_on_the_queue_page(tmp_path: Path) -> None:
+    client, body = _client(tmp_path / "web.db"), _named("HostDown")
+    assert "No alerts yet." in _queue_page(client)
+    assert _post(client, body, _signed(body, nonce="named-nonce-0001"))[0] == 202
+    page = client.get("/").text
+    assert "HostDown" in page and "No alerts yet." not in page
+
+
+def test_alerts_are_hidden_without_sign_in(tmp_path: Path) -> None:
+    client, body = _client(tmp_path / "web.db"), _named("HostDown")
+    _post(client, body, _signed(body, nonce="named-nonce-0002"))
+    assert "HostDown" not in client.get("/").text
+
+
+def test_an_alert_name_cannot_add_html(tmp_path: Path) -> None:
+    client, body = _client(tmp_path / "web.db"), _named("<script>alert(1)</script>")
+    _post(client, body, _signed(body, nonce="named-nonce-0003"))
+    page = _queue_page(client)
+    assert "<script>" not in page and "&lt;script&gt;" in page
+
+
+@pytest.mark.parametrize("name", [None, 7, ["x"]])
+def test_an_alert_without_a_usable_name_is_still_listed(tmp_path: Path, name: object) -> None:
+    client, body = _client(tmp_path / "web.db"), _named(name)
+    assert _post(client, body, _signed(body, nonce="named-nonce-0004"))[0] == 202
+    assert "unnamed" in _queue_page(client)
+
+
+def test_alerts_from_an_older_database_are_kept(tmp_path: Path) -> None:
+    db = tmp_path / "web.db"
+    with sqlite3.connect(db) as conn:
+        conn.execute(
+            "CREATE TABLE intake_alerts (alert_key TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, "
+            "starts_at TEXT NOT NULL, received_at INTEGER NOT NULL)"
+        )
+        conn.execute("INSERT INTO intake_alerts VALUES ('k', 'old', '2026-12-01T00:00:00Z', 1)")
+    client, body = _client(db), _named("HostDown")
+    assert _post(client, body, _signed(body, nonce="named-nonce-0005"))[0] == 202
+    page = _queue_page(client)
+    assert "HostDown" in page and "unnamed" in page
+
+
+def test_the_newest_alert_comes_first(tmp_path: Path) -> None:
+    client = _client(tmp_path / "web.db")
+    for n, name in enumerate(("FirstAlert", "SecondAlert")):
+        alert = {**_alert(f"fp-{n}"), "labels": {"alertname": name}}
+        body = json.dumps({"version": "4", "alerts": [alert]}).encode()
+        _post(client, body, _signed(body, nonce=f"order-nonce-000{n}"))
+    page = _queue_page(client)
+    assert page.index("SecondAlert") < page.index("FirstAlert")
