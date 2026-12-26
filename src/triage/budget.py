@@ -10,7 +10,7 @@ import threading
 from collections.abc import Callable
 from datetime import datetime
 
-from triage.provider import LLMProvider, ProviderError
+from triage.provider import ModelProvider, ProviderError
 
 # Rough English average; the reservation errs high through the output cap, not this ratio
 CHARS_PER_TOKEN = 4
@@ -26,7 +26,7 @@ def _price(name: str, value: float, *, positive: bool = False) -> float:
 class BudgetedProvider:
     def __init__(
         self,
-        inner: LLMProvider,
+        inner: ModelProvider,
         *,
         usd_per_1k_input: float,
         usd_per_1k_output: float,
@@ -77,10 +77,10 @@ def metrics_text(budget: BudgetedProvider | None) -> str:
     spent = round(budget.spent_today_usd, 6) if budget else 0.0
     cap = budget.cap_usd if budget else 0.0
     return (
-        "# HELP llm_cost_usd Reserved LLM spend today (UTC), worst case per call.\n"
-        "# TYPE llm_cost_usd gauge\n"
-        f"llm_cost_usd {spent}\n"
-        "# HELP llm_budget_cap_usd Daily LLM spend cap; 0 means no priced endpoint.\n"
-        "# TYPE llm_budget_cap_usd gauge\n"
-        f"llm_budget_cap_usd {cap}\n"
+        "# HELP model_cost_usd Reserved model spend today (UTC), worst case per call.\n"
+        "# TYPE model_cost_usd gauge\n"
+        f"model_cost_usd {spent}\n"
+        "# HELP model_budget_cap_usd Daily model spend cap; 0 means no priced endpoint.\n"
+        "# TYPE model_budget_cap_usd gauge\n"
+        f"model_budget_cap_usd {cap}\n"
     )

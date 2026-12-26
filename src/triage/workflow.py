@@ -26,7 +26,7 @@ from triage.identity import APPROVER_ROLES, SyntheticIdentityProvider
 from triage.policy import Decision as PolicyDecision
 from triage.policy import PolicyError, Tier, authorize
 from triage.prompting import build_prompt
-from triage.provider import LLMProvider, run_triage
+from triage.provider import ModelProvider, run_triage
 from triage.recommend import policy_version, recommend
 from triage.retrieval import RunbookIndex
 from triage.runbooks import Runbook, categories
@@ -55,7 +55,7 @@ def outcome_label(outcome: str) -> str:
 class Runtime:
     """Built once at startup; the policy version is fixed here, never taken from input."""
 
-    provider: LLMProvider
+    provider: ModelProvider
     provenance: Mapping[str, JsonValue]
     runbooks: tuple[Runbook, ...]
     bank: Store

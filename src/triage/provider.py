@@ -30,7 +30,7 @@ class ProviderError(Exception):
         self.reason = reason
 
 
-class LLMProvider(Protocol):
+class ModelProvider(Protocol):
     def complete(self, prompt: str) -> str: ...
 
 
@@ -64,7 +64,7 @@ def _int_in(value: object, low: int, high: int) -> bool:
     return type(value) is int and low <= value <= high
 
 
-class OpenAICompatibleProvider:
+class HttpProvider:
     """Calls /chat/completions on a local server (Ollama, LM Studio) or an HTTPS endpoint."""
 
     def __init__(
@@ -154,7 +154,7 @@ class OpenAICompatibleProvider:
 
 
 def run_triage(
-    provider: LLMProvider, prompt: str, allowed_categories: frozenset[str]
+    provider: ModelProvider, prompt: str, allowed_categories: frozenset[str]
 ) -> TriageResult | NeedsReview:
     """Ask the provider and validate the reply; any failure fails closed to NeedsReview."""
     if len(prompt) > MAX_RAW_CHARS:

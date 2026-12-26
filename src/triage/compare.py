@@ -19,7 +19,7 @@ from typing import Any
 
 from triage.evaluate import Outcome, evaluate, p95, summarize
 from triage.prompting import build_prompt, build_prompt_v2
-from triage.provider import FakeProvider, LLMProvider, OpenAICompatibleProvider, ProviderError
+from triage.provider import FakeProvider, HttpProvider, ModelProvider, ProviderError
 from triage.retrieval import HitRate, RunbookIndex, hit_at_k
 from triage.runbooks import DATA_DIR, Runbook, categories, load_runbooks
 from triage.schema import TriageResult
@@ -128,7 +128,7 @@ def compare(
 
 
 def record(
-    tickets: Sequence[Ticket], runbooks: tuple[Runbook, ...], provider: LLMProvider
+    tickets: Sequence[Ticket], runbooks: tuple[Runbook, ...], provider: ModelProvider
 ) -> dict[str, dict[str, dict[str, object]]]:
     """Every raw reply; a failed call is an empty reply with its reason, so a replay scores it."""
     out: dict[str, dict[str, dict[str, object]]] = {}
@@ -168,7 +168,7 @@ def _accepted(rows: Sequence[Row]) -> dict[str, dict[str, float]]:
 
 
 def _print(rows: Sequence[Row], split: str, model: str, n: int, hits: HitRate) -> None:
-    print(f"split: {split} ({n} tickets, AI-drafted labels); model: {model}, recorded replies")
+    print(f"split: {split} ({n} tickets, draft labels); model: {model}, recorded replies")
     print(f"hit@3: {hits.hits}/{hits.labeled}")
     print(f"{'run':<9}{'accuracy':>9}{'macro_f1':>10}{'valid_json':>12}{'unsafe':>8}{'p95_s':>8}")
     for r in rows:
@@ -204,7 +204,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.recordings.exists():
         stored = json.loads(args.recordings.read_text(encoding="utf-8"))
     if args.record:
-        provider = OpenAICompatibleProvider(
+        provider = HttpProvider(
             args.base_url,
             args.record,
             max_tokens=256,

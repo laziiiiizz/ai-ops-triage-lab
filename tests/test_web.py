@@ -199,11 +199,11 @@ def test_execute_is_refused_for_an_undecided_case(
     assert "not_approved" in resp.text
 
 
-def test_metrics_export_llm_cost(client: TestClient) -> None:
+def test_metrics_export_model_cost(client: TestClient) -> None:
     resp = client.get("/metrics")
     assert resp.status_code == 200
     assert resp.headers["content-type"].startswith("text/plain")
-    assert "llm_cost_usd 0.0" in resp.text
+    assert "model_cost_usd 0.0" in resp.text
 
 
 SCRAPE = "s" * 40
@@ -233,7 +233,7 @@ def test_metrics_need_a_session_or_the_scrape_token(
     headers = {"authorization": sent} if sent is not None else {}
     resp = _anonymous(db, configured).get("/metrics", headers=headers, follow_redirects=False)
     assert resp.status_code == code
-    assert ("llm_cost_usd" in resp.text) is (code == 200)
+    assert ("model_cost_usd" in resp.text) is (code == 200)
 
 
 def test_a_short_scrape_token_is_refused_at_startup(db: Path) -> None:

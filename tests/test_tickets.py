@@ -24,7 +24,7 @@ def _row(i: int = 1, /, **overrides: object) -> dict[str, object]:
         "body": "Our collection came back with code R01. Can we retry?",
         "created_at": "2026-12-01T09:30:00Z",
         "expected_category": "ach_return",
-        "label_source": "ai-drafted",
+        "label_source": "draft",
     }
     body.update(overrides)
     return body
@@ -44,7 +44,7 @@ def test_repo_tickets_all_load() -> None:
     result = load_tickets(allowed_categories=categories(load_runbooks()))
     assert len(result.tickets) == 20
     assert result.rejected == ()
-    assert all(t.label_source == "ai-drafted" for t in result.tickets)
+    assert all(t.label_source == "draft" for t in result.tickets)
 
 
 def test_repo_tickets_cover_every_runbook_category() -> None:

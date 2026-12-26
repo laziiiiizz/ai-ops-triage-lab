@@ -35,7 +35,7 @@ from triage.intake import MAX_BODY as INTAKE_BODY_LIMIT
 from triage.intake import MIN_KEY_BYTES as MIN_INTAKE_KEY
 from triage.intake import AlertIntake
 from triage.metrics import MeteredProvider
-from triage.provider import LLMProvider
+from triage.provider import ModelProvider
 from triage.runbooks import load_runbooks
 from triage.web.session import SessionStore
 from triage.workflow import (
@@ -126,7 +126,7 @@ async def _bounded_body(request: Request, limit: int) -> bytes:
 
 def create_app(
     db_path: Path,
-    provider: LLMProvider,
+    provider: ModelProvider,
     provenance: Mapping[str, JsonValue],
     idp: SyntheticIdentityProvider,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),

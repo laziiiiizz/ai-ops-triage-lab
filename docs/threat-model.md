@@ -1,6 +1,6 @@
 # STRIDE threat model
 
-Scope: the `triage` package as of 2026-12-20, offline MVP, synthetic data. Line numbers are from that snapshot. Rows changed since then say so. The web queue, sign-in and alert intake came later and are covered in ADR 0005 and ADR 0006, not here. Not formal compliance with any framework; OWASP LLM Top 10 names are given only as orientation.
+Scope: the `triage` package as of 2026-12-20, offline MVP, synthetic data. Line numbers are from that snapshot. Rows changed since then say so. The web queue, sign-in and alert intake came later and are covered in ADR 0005 and ADR 0006, not here. Not formal compliance with any framework; OWASP names are given only as orientation.
 
 ## Data flow and trust boundaries
 

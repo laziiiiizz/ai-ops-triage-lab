@@ -21,7 +21,7 @@ hit  T-004 expected=sanctions_hold top3=['sanctions_hold', 'payment_not_received
 hit  T-005 expected=payment_not_received top3=['payment_not_received', 'missed_cutoff', 'fx_rate_dispute']
 hit  T-007 expected=missed_cutoff top3=['missed_cutoff', 'wire_repair', 'stop_payment']
 hit  T-013 expected=wire_repair top3=['wire_repair', 'beneficiary_bank_reject', 'missed_cutoff']
-split: dev (5 tickets, 5 labeled, AI-drafted labels)
+split: dev (5 tickets, 5 labeled, draft labels)
 hit@3: 5/5 = 1.000
 ```
 ## uv run python -m triage.retrieval --split heldout (guard)

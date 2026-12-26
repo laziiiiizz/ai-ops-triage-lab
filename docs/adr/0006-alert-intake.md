@@ -27,7 +27,7 @@ The [Alertmanager docs](https://prometheus.io/docs/alerting/latest/configuration
 
 ## Consequences
 
-- Alerts are stored as `intake_alerts` rows. Turning an accepted alert into a triage case (choosing ticket text, a category and an LLM run) is not built. It needs its own decision.
+- Alerts are stored as `intake_alerts` rows. Turning an accepted alert into a triage case (choosing ticket text, a category and a model run) is not built. It needs its own decision.
 - No exposure: the app still binds only to loopback and checks the Host header. There is no tunnel, VPN or public endpoint.
 - The key is a shared secret. Rotating it means restarting the app with the new key. There is no overlap period.
 

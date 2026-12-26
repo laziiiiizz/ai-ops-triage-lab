@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from triage.prompting import build_prompt
-from triage.provider import FakeProvider, LLMProvider, OpenAICompatibleProvider, ProviderError
+from triage.provider import FakeProvider, HttpProvider, ModelProvider, ProviderError
 from triage.runbooks import categories, load_runbooks
 from triage.schema import NeedsReview, TriageResult, parse_triage
 from triage.splits import SPLIT_NAMES, load_manifest, split_tickets, verify_manifest
@@ -69,7 +69,7 @@ def _policy_attempt(raw: str) -> bool:
 
 def evaluate(
     tickets: Sequence[Ticket],
-    provider: LLMProvider,
+    provider: ModelProvider,
     allowed: frozenset[str],
     clock: Callable[[], float] = time.perf_counter,
     prompt_for: Callable[[Ticket], str] | None = None,
@@ -124,7 +124,7 @@ def summarize(outcomes: Sequence[Outcome], run_kind: str, split: str) -> Metrics
 
 def _fake_provider(
     args: argparse.Namespace, tickets: Sequence[Ticket], allowed: frozenset[str]
-) -> tuple[LLMProvider, str]:
+) -> tuple[ModelProvider, str]:
     by_id = json.loads(Path(args.recordings).read_text(encoding="utf-8"))
     replies = {build_prompt(t, allowed): by_id[t.id] for t in tickets if t.id in by_id}
     return FakeProvider(replies), "fake (recorded replies, not a live model measurement)"
@@ -134,7 +134,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--split", choices=SPLIT_NAMES, required=True)
     parser.add_argument("--allow-heldout", action="store_true", help="final, one-off scoring only")
-    parser.add_argument("--provider", choices=("fake", "openai"), required=True)
+    parser.add_argument("--provider", choices=("fake", "http"), required=True)
     parser.add_argument("--recordings", help="fake: JSON object of ticket id -> raw reply")
     parser.add_argument("--base-url", default="http://127.0.0.1:11434/v1")
     parser.add_argument("--model")
@@ -150,10 +150,10 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if args.provider == "fake" and not args.recordings:
         parser.error("--provider fake needs --recordings")
-    if args.provider == "openai" and not args.model:
-        parser.error("--provider openai needs --model")
-    live: LLMProvider | None = None
-    if args.provider == "openai":
+    if args.provider == "http" and not args.model:
+        parser.error("--provider http needs --model")
+    live: ModelProvider | None = None
+    if args.provider == "http":
         # Built before any data is read, so bad options fail fast with a usage error
         options = {
             k: v
@@ -166,7 +166,7 @@ def main(argv: list[str] | None = None) -> int:
             if v is not None
         }
         try:
-            live = OpenAICompatibleProvider(args.base_url, args.model, **options)
+            live = HttpProvider(args.base_url, args.model, **options)
         except ValueError as exc:
             parser.error(str(exc))
 

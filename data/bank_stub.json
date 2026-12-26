@@ -1,5 +1,5 @@
 {
-  "provenance": "Written with AI assistance. Synthetic: invented parties and amounts.",
+  "provenance": "Synthetic: invented parties and amounts.",
   "payments": [
     {"paymentRef": "PMT-4417", "status": "IN_REPAIR", "amount": "18250.00", "currency": "USD", "valueDate": "2026-12-01", "beneficiaryName": "Harbor Supply Co", "updatedAt": "2026-12-01T09:05:00Z"},
     {"paymentRef": "PMT-5520", "status": "SENT", "amount": "4980.00", "currency": "USD", "valueDate": "2026-11-30", "beneficiaryName": "Lakeside Paper Ltd", "updatedAt": "2026-11-30T15:10:00Z"},

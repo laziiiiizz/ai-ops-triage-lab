@@ -157,9 +157,7 @@ def main(argv: list[str] | None = None) -> int:
         mark = "hit " if t.expected_category in ranked else "MISS"
         print(f"{mark} {t.id} expected={t.expected_category} top{args.k}={ranked}")
     result = hit_at_k(index, tickets, args.k)
-    print(
-        f"split: {args.split} ({len(tickets)} tickets, {result.labeled} labeled, AI-drafted labels)"
-    )
+    print(f"split: {args.split} ({len(tickets)} tickets, {result.labeled} labeled, draft labels)")
     print(f"hit@{args.k}: {result.hits}/{result.labeled} = {result.rate:.3f}")
     return 0
 

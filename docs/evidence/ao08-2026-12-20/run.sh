@@ -9,7 +9,7 @@ declare -A CFG=(
 for c in A B C; do for r in 1 2 3; do
   powershell -NoProfile -File "$(cygpath -w $S/sample.ps1)" -Out "$(cygpath -w $S/res-$c$r.csv)" -Stop "$(cygpath -w $S/stop-$c$r)" &
   sp=$!; start=$(date +%s)
-  uv run python -m triage.evaluate --split pilot --provider openai --model qwen3.5:latest ${CFG[$c]} > "$S/out-$c$r.txt" 2>&1
+  uv run python -m triage.evaluate --split pilot --provider http --model qwen3.5:latest ${CFG[$c]} > "$S/out-$c$r.txt" 2>&1
   echo "wall_s: $(( $(date +%s) - start ))" >> "$S/out-$c$r.txt"
   touch "$S/stop-$c$r"; wait $sp
   echo "$c$r done: $(grep -E 'accuracy|timeouts' $S/out-$c$r.txt | tr '\n' ' ')"

@@ -20,7 +20,7 @@ from triage.bankstub.store import load_store
 from triage.casestore import CaseStore
 from triage.identity import SyntheticIdentityProvider, load_directory
 from triage.prompting import build_prompt
-from triage.provider import FakeProvider, LLMProvider, OpenAICompatibleProvider
+from triage.provider import FakeProvider, HttpProvider, ModelProvider
 from triage.runbooks import DATA_DIR, categories, load_runbooks
 from triage.scenarios import run_scenarios
 from triage.splits import load_manifest, split_tickets
@@ -32,16 +32,18 @@ APPROVER, REJECTER = "human:dana.reviewer", "human:sam.lead"
 REASON = "Checked the payment record against the runbook steps."
 
 
-def _provider(model: str | None, tickets: tuple[Ticket, ...]) -> tuple[LLMProvider, dict[str, str]]:
+def _provider(
+    model: str | None, tickets: tuple[Ticket, ...]
+) -> tuple[ModelProvider, dict[str, str]]:
     if model:
-        provider = OpenAICompatibleProvider(
+        provider = HttpProvider(
             "http://127.0.0.1:11434/v1",
             model,
             timeout_s=60,
             max_tokens=256,
             reasoning_effort="none",
         )
-        return provider, {"provider": "openai-compatible", "model": model}
+        return provider, {"provider": "http", "model": model}
     allowed = categories(load_runbooks())
     replies = json.loads((DATA_DIR / "demo_recordings.json").read_text(encoding="utf-8"))
     recordings = {build_prompt(t, allowed): replies.get(t.id, "") for t in tickets}

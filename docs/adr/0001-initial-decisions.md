@@ -14,10 +14,10 @@ An assistant triages two kinds of synthetic tickets: banking payment exceptions 
 
 | # | Decision | Alternatives considered | Why |
 |---|---|---|---|
-| 1 | Python 3.13 with uv | TypeScript, Java | Strongest AI tooling; 3.12 is security-only |
+| 1 | Python 3.13 with uv | TypeScript, Java | Strongest tooling; 3.12 is security-only |
 | 2 | FastAPI with server-rendered Jinja pages | CLI only, Streamlit, React | A real REST API without a front-end build |
 | 3 | SQLite, raw parameterized SQL | PostgreSQL | Zero operations, FTS5 built in, reproducible evaluation runs |
-| 4 | Any OpenAI-compatible endpoint behind a provider interface (local model by default) | Hosted API only | Runs at no cost; a hosted model is a configuration change |
+| 4 | Any server with a `/chat/completions` API behind a provider interface (local model by default) | Hosted API only | Runs at no cost; a hosted model is a configuration change |
 | 5 | Model output must match a strict JSON schema; anything else goes to human review | Free text, regex parsing | Fails closed: bad output never triggers an action |
 | 6 | Keyword retrieval (SQLite FTS5, BM25) first | Embeddings and a vector store | Add embeddings only if measured recall@3 is below 90% |
 | 7 | Plain Python orchestration | LangChain, LangGraph | Fewer dependencies; every step is visible and testable |

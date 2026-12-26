@@ -3,14 +3,14 @@
 import threading
 from collections import Counter
 
-from triage.provider import LLMProvider, ProviderError
+from triage.provider import ModelProvider, ProviderError
 
 # Refused on purpose by our own cap, so it says nothing about the model's health
 _NOT_AN_OUTAGE = frozenset({"budget_exceeded"})
 
 
 class MeteredProvider:
-    def __init__(self, inner: LLMProvider) -> None:
+    def __init__(self, inner: ModelProvider) -> None:
         self._inner = inner
         self._lock = threading.Lock()
         self._calls: Counter[str] = Counter()

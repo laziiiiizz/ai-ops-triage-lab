@@ -33,4 +33,4 @@ Ten tickets cannot separate two models at 0.900 (one ticket is 10 points). Singl
 
 ## Verification
 
-Rerun: `uv run python -m triage.evaluate --split pilot --provider openai --model <model> --max-tokens 256 --reasoning-effort none --timeout 120`.
+Rerun: `uv run python -m triage.evaluate --split pilot --provider http --model <model> --max-tokens 256 --reasoning-effort none --timeout 120`.

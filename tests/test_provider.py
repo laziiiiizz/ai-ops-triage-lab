@@ -9,7 +9,7 @@ import pytest
 
 from triage.provider import (
     FakeProvider,
-    OpenAICompatibleProvider,
+    HttpProvider,
     ProviderError,
     run_triage,
 )
@@ -34,7 +34,7 @@ class _Server(ThreadingHTTPServer):
 
 
 class _Handler(BaseHTTPRequestHandler):
-    """Answers like an OpenAI-compatible server; the test sets the behavior on the server."""
+    """Answers like a chat completions server; the test sets the behavior on the server."""
 
     server: _Server
 
@@ -77,11 +77,9 @@ def server() -> Iterator[_Server]:
     srv.server_close()
 
 
-def _provider(srv: _Server, api_key: str | None = None) -> OpenAICompatibleProvider:
+def _provider(srv: _Server, api_key: str | None = None) -> HttpProvider:
     port = srv.server_address[1]
-    return OpenAICompatibleProvider(
-        base_url=f"http://127.0.0.1:{port}/v1", model="test-model", api_key=api_key
-    )
+    return HttpProvider(base_url=f"http://127.0.0.1:{port}/v1", model="test-model", api_key=api_key)
 
 
 def _raising_urlopen(exc: BaseException) -> object:
@@ -136,7 +134,7 @@ def test_transport_failures_need_review(
 ) -> None:
     # Simulated so the result does not depend on how fast the OS refuses or times out
     monkeypatch.setattr(urllib.request, "urlopen", _raising_urlopen(exc))
-    provider = OpenAICompatibleProvider(base_url="http://127.0.0.1:9/v1", model="m")
+    provider = HttpProvider(base_url="http://127.0.0.1:9/v1", model="m")
     assert run_triage(provider, PROMPT, CATEGORIES) == NeedsReview(reason=reason)
 
 
@@ -183,11 +181,11 @@ def test_no_api_key_sends_no_auth_header(server: _Server) -> None:
 )
 def test_plain_http_only_allowed_to_loopback(url: str) -> None:
     with pytest.raises(ValueError):
-        OpenAICompatibleProvider(base_url=url, model="m")
+        HttpProvider(base_url=url, model="m")
 
 
 def test_https_remote_is_allowed() -> None:
-    OpenAICompatibleProvider(base_url="https://api.example.com/v1", model="m")
+    HttpProvider(base_url="https://api.example.com/v1", model="m")
 
 
 def test_oversize_prompt_is_never_sent() -> None:
@@ -200,9 +198,9 @@ def test_provider_error_carries_reason() -> None:
     assert ProviderError("provider_timeout").reason == "provider_timeout"
 
 
-def _local(srv: _Server, **options: object) -> OpenAICompatibleProvider:
+def _local(srv: _Server, **options: object) -> HttpProvider:
     port = srv.server_address[1]
-    return OpenAICompatibleProvider(
+    return HttpProvider(
         base_url=f"http://127.0.0.1:{port}/v1",
         model="test-model",
         **options,  # type: ignore[arg-type]
@@ -260,7 +258,7 @@ def test_seed_zero_is_sent_not_dropped(server: _Server) -> None:
 )
 def test_malformed_options_are_refused(options: dict[str, object]) -> None:
     with pytest.raises(ValueError):
-        OpenAICompatibleProvider(
+        HttpProvider(
             base_url="http://127.0.0.1:9/v1",
             model="m",
             **options,  # type: ignore[arg-type]
@@ -279,7 +277,7 @@ def test_malformed_options_are_refused(options: dict[str, object]) -> None:
     ],
 )
 def test_edge_options_are_accepted(options: dict[str, object]) -> None:
-    OpenAICompatibleProvider(
+    HttpProvider(
         base_url="http://127.0.0.1:9/v1",
         model="m",
         **options,  # type: ignore[arg-type]

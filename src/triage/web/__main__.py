@@ -20,7 +20,7 @@ import uvicorn
 from triage.catalog import openable_tickets
 from triage.demo import identity_from_env
 from triage.prompting import build_prompt
-from triage.provider import FakeProvider, LLMProvider, OpenAICompatibleProvider
+from triage.provider import FakeProvider, HttpProvider, ModelProvider
 from triage.runbooks import DATA_DIR, categories, load_runbooks
 from triage.web.app import check_bind_host, create_app
 
@@ -38,16 +38,16 @@ def server_secrets(environ: Mapping[str, str]) -> tuple[str | None, bytes | None
     return environ.get(SCRAPE_ENV) or None, intake_key
 
 
-def _provider(model: str | None) -> tuple[LLMProvider, dict[str, str]]:
+def _provider(model: str | None) -> tuple[ModelProvider, dict[str, str]]:
     if model:
-        provider = OpenAICompatibleProvider(
+        provider = HttpProvider(
             "http://127.0.0.1:11434/v1",
             model,
             timeout_s=120,
             max_tokens=256,
             reasoning_effort="none",
         )
-        return provider, {"provider": "openai-compatible", "model": model}
+        return provider, {"provider": "http", "model": model}
     allowed = categories(load_runbooks())
     replies = json.loads((DATA_DIR / "demo_recordings.json").read_text(encoding="utf-8"))
     recordings = {
