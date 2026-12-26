@@ -1,11 +1,38 @@
 {% extends "base.html" %}
 {% block main %}
-<h1>Case {{ case.request_id[:8] }} ({{ case.ticket_id }})</h1>
-<p>Action: {{ case.action or "none" }} | Tier: {{ case.tier if case.tier is not none else "-" }} | Flagged: {{ "yes" if case.flagged else "no" }} | Status: {{ status }} | Execution: {{ execution or "-" }}</p>
-<p>Audit trail: {{ "chain verified" if verified else "CHAIN BROKEN: no further writes" }}</p>
-{% if "decide" in can and case.tier and not decided and verified %}
+<p><a href="/">Back to the queue</a></p>
+<h1>{{ case.ticket_id }}{% if view.subject %}: {{ view.subject }}{% endif %}</h1>
+<p><span class="status">{{ status }}</span> Case {{ case.request_id[:8] }}, opened {{ opened }} by {{ case.opened_by }}{% if case.expires_at and not decision %}, decide before {{ expires }}{% endif %}</p>
+{% if verified %}
+{% if view.why and not decision %}<p class="why">{{ view.why }}</p>{% endif %}
+<h2>Ticket</h2>
+{% if view.body %}
+<blockquote>{{ view.body }}</blockquote>
+<p class="note">Card, account, phone and similar numbers are masked.</p>
+{% else %}<p>The ticket has changed since this case was opened, so its text is not shown.</p>{% endif %}
+<h2>Suggestion</h2>
+<dl>
+  <dt>Category</dt><dd>{{ view.category or "None" }}{% if view.priority %}, {{ view.priority }} priority{% endif %}</dd>
+  {% if view.summary %}<dt>Model's summary</dt><dd>{{ view.summary }}</dd>{% endif %}
+  {% if view.confidence is not none %}<dt>Model's confidence</dt><dd>{{ view.confidence }}</dd>{% endif %}
+  {% if view.missing %}<dt>Still missing</dt><dd>{{ view.missing | join(", ") }}</dd>{% endif %}
+  {% if view.payments %}<dt>Payment record</dt><dd>{{ view.payments | join(", ") }}</dd>{% endif %}
+  <dt>Suggested step</dt><dd>{{ view.action or "None" }}{% if case.tier == 2 %} (a person does this outside the app){% endif %}</dd>
+</dl>
+{% if view.runbook %}
+<h2>Best-matching runbook</h2>
+<p><strong>{{ view.runbook.id }}: {{ view.runbook.title }}</strong></p>
+<ol>{% for step in view.runbook.steps %}<li>{{ step }}</li>{% endfor %}</ol>
+<p>{{ view.runbook.escalation }}</p>
+{% endif %}
+{% endif %}
+{% if decision %}
 <h2>Decision</h2>
-<form method="post" action="/cases/{{ case.request_id }}/decision">
+<p>{{ decision.approver }} chose {{ decision.verdict }}: {{ decision.reason }}</p>
+{% elif decide_open and "decide" in can %}
+<h2>Decision</h2>
+{% if decide_block %}<p>{{ decide_block }}</p>{% else %}
+<form class="decide" method="post" action="/cases/{{ case.request_id }}/decision">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <p>Deciding as {{ principal }}</p>
   <label>Verdict <select name="verdict">
@@ -17,15 +44,23 @@
   <button type="submit">Submit</button>
 </form>
 {% endif %}
-{% if "execute" in can and case.tier == 1 and decided and not execution %}
+{% endif %}
+{% if run_open and "execute" in can %}
+{% if run_block %}<p>{{ run_block }}</p>{% else %}
 <form method="post" action="/cases/{{ case.request_id }}/execute">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <button type="submit">Run simulated execution</button>
 </form>
 {% endif %}
+{% endif %}
 <h2>Audit trail</h2>
-<ol>
+<p>{{ "All entries checked: chain verified" if verified else "CHAIN BROKEN: no further writes" }}</p>
+{% if events %}
+<details>
+<summary>Show all {{ events | length }} entries</summary>
+<ol class="log">
 {% for e in events %}<li>{{ e.at }} <strong>{{ e.kind }}</strong> {{ e.data | tojson }}</li>{% endfor %}
 </ol>
-{% if execution %}<p>Execution state: {{ execution }}</p>{% endif %}
+</details>
+{% endif %}
 {% endblock %}

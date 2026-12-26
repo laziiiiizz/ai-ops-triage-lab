@@ -30,6 +30,7 @@ MAY = {
     ("GET", "/login"): EVERYONE,
     ("POST", "/login"): EVERYONE,
     ("GET", "/health"): EVERYONE,
+    ("GET", "/style.css"): EVERYONE,
     ("GET", "/metrics"): STAFF | {"scraper"},
     ("GET", "/"): STAFF,
     ("GET", "/cases/{rid}"): STAFF,
