@@ -3,12 +3,14 @@
 import hashlib
 import hmac
 import json
+import sqlite3
 import threading
+import time
 from pathlib import Path
 
 import pytest
 
-from triage.intake import MAX_BODY, WINDOW_S, AlertIntake
+from triage.intake import MAX_BODY, MAX_NAME, WINDOW_S, AlertIntake, recent_alerts
 
 KEY = bytes.fromhex("11" * 32)
 NOW = 1_798_000_000
@@ -184,3 +186,60 @@ def test_a_resolved_message_that_comes_first_does_not_hide_the_alert(intake: Ale
 def test_an_alert_without_a_known_status_is_refused(intake: AlertIntake, status: object) -> None:
     body = _body({**_alert("aaa111"), "status": status})
     assert intake.receive(_headers(body), body, now=NOW).code == "bad_payload"
+
+
+def test_a_name_that_is_not_valid_text_does_not_lose_the_other_alerts(tmp_path: Path) -> None:
+    intake = AlertIntake(tmp_path / "i.db", KEY)
+    body = _body(_alert("good"), {**_alert("odd"), "labels": {"alertname": "\ud800"}})
+    assert intake.receive(_headers(body), body, now=NOW).new == ("good", "odd")
+    assert {a.name for a in recent_alerts(tmp_path / "i.db")} == {"X", "?"}
+
+
+@pytest.mark.parametrize("field", ["fingerprint", "startsAt"])
+def test_an_id_that_is_not_valid_text_is_refused(intake: AlertIntake, field: str) -> None:
+    body = _body({**_alert("aaa111"), field: "\ud800"})
+    assert intake.receive(_headers(body), body, now=NOW).code == "bad_payload"
+
+
+def test_the_alert_list_is_newest_first_and_stops_at_fifty(tmp_path: Path) -> None:
+    db = tmp_path / "i.db"
+    intake = AlertIntake(db, KEY)
+    late, early = _body(_alert("late", "late")), _body(*(_alert(f"f{n}") for n in range(50)))
+    intake.receive(_headers(late), late, now=NOW)
+    intake.receive(_headers(early, nonce="n0nce-second-one1"), early, now=NOW - 10)
+    listed = recent_alerts(db)
+    assert len(listed) == 50
+    assert listed[0].starts_at == "late"
+
+
+def test_a_long_alert_name_is_cut(tmp_path: Path) -> None:
+    body = _body({**_alert("long"), "labels": {"alertname": "n" * (MAX_NAME + 1)}})
+    AlertIntake(tmp_path / "i.db", KEY).receive(_headers(body), body, now=NOW)
+    assert recent_alerts(tmp_path / "i.db")[0].name == "n" * MAX_NAME
+
+
+def test_two_processes_can_upgrade_an_old_database_at_once(tmp_path: Path) -> None:
+    db = tmp_path / "old.db"
+    other = sqlite3.connect(db, isolation_level=None)
+    other.execute(
+        "CREATE TABLE intake_alerts (alert_key TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, "
+        "starts_at TEXT NOT NULL, received_at INTEGER NOT NULL)"
+    )
+    other.execute("CREATE TABLE intake_nonces (nonce TEXT PRIMARY KEY, ts INTEGER NOT NULL)")
+    other.execute("BEGIN IMMEDIATE")
+    other.execute("ALTER TABLE intake_alerts ADD COLUMN name TEXT NOT NULL DEFAULT ''")
+    result: list[object] = []
+
+    def upgrade() -> None:
+        try:
+            result.append(recent_alerts(db))
+        except sqlite3.Error as exc:
+            result.append(exc)
+
+    thread = threading.Thread(target=upgrade)
+    thread.start()
+    time.sleep(0.5)  # the second upgrade is now waiting for the first
+    other.execute("COMMIT")
+    other.close()
+    thread.join(timeout=10)
+    assert result == [[]]
