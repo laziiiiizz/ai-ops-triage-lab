@@ -19,11 +19,31 @@
   {% if view.payments %}<dt>Payment record</dt><dd>{{ view.payments | join(", ") }}</dd>{% endif %}
   <dt>Suggested step</dt><dd>{{ view.action or "None" }}{% if case.tier == 2 %} (a person does this outside the app){% endif %}</dd>
 </dl>
-{% if view.runbook %}
+{% if view.transactions %}
+<h2>Recent account transactions</h2>
+<div class="scroll">
+<table>
+  <tr><th>Account</th><th>Posted</th><th>Description</th><th>Amount</th></tr>
+  {% for t in view.transactions %}
+  <tr><td>{{ t.account }}</td><td>{{ when(t.posted_at) }}</td><td>{{ t.description }}</td><td>{{ t.amount }} {{ t.currency }}</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% elif view.payments %}
+<p class="note">No account transactions on record for this payment.</p>
+{% endif %}
+{% macro book(r) %}
+<ol>{% for step in r.steps %}<li>{{ step }}</li>{% endfor %}</ol>
+<p>{{ r.escalation }}</p>
+{% endmacro %}
+{% if view.runbooks %}
 <h2>Best-matching runbook</h2>
-<p><strong>{{ view.runbook.id }}: {{ view.runbook.title }}</strong></p>
-<ol>{% for step in view.runbook.steps %}<li>{{ step }}</li>{% endfor %}</ol>
-<p>{{ view.runbook.escalation }}</p>
+<p><strong>{{ view.runbooks[0].id }}: {{ view.runbooks[0].title }}</strong></p>
+{{ book(view.runbooks[0]) }}
+{% if view.runbooks[1:] %}
+<h3>Other runbooks that may fit</h3>
+{% for r in view.runbooks[1:] %}<details><summary>{{ r.id }}: {{ r.title }}</summary>{{ book(r) }}</details>{% endfor %}
+{% endif %}
 {% endif %}
 {% endif %}
 {% if decision %}

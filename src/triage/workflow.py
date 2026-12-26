@@ -18,10 +18,10 @@ from datetime import datetime, timedelta
 from time import perf_counter
 
 from triage.approval import ApprovalError, Verdict, review
-from triage.audit import AuditLog, JsonValue
+from triage.audit import AuditChainError, AuditLog, JsonValue
 from triage.bankstub.store import Store
 from triage.casestore import SERVICE_OPENER, Case, CaseStore, Decision, StoreConflict
-from triage.execution import ExecutionLedger, LedgerError, run_simulated
+from triage.execution import RECOVERY, ExecState, ExecutionLedger, LedgerError, run_simulated
 from triage.identity import APPROVER_ROLES, SyntheticIdentityProvider
 from triage.policy import Decision as PolicyDecision
 from triage.policy import PolicyError, Tier, authorize
@@ -38,6 +38,7 @@ from triage.tickets import Ticket
 MODEL_PRINCIPAL = "model:triage"
 # A write that keeps losing the race for the next audit seq gives up after this many tries
 WRITE_ATTEMPTS = 5
+RECENT_TRANSACTIONS = 5
 _PAYMENT_REF = re.compile(r"\bPMT-\d{4}\b")
 # Kind and outcome of an approved tier-1 decision; trails written before the rename used the
 # legacy names and stay readable, since their digests cover the original text
@@ -82,6 +83,22 @@ def _lookup(bank: Store, text: str) -> list[JsonValue]:
         payment = bank.payments.get(ref)
         found.append({"payment_ref": ref, "status": payment["status"] if payment else "not_found"})
     return found
+
+
+def _transactions(bank: Store, text: str) -> list[JsonValue]:
+    refs = [r for r in dict.fromkeys(_PAYMENT_REF.findall(text)) if r in bank.payments]
+    accounts = dict.fromkeys(a for ref in refs for a in bank.accounts_with(ref))
+    return [
+        {
+            "account": account,
+            "posted_at": t["postedAt"],
+            "description": t["description"],
+            "amount": t["amount"],
+            "currency": t["currency"],
+        }
+        for account in accounts
+        for t in bank.accounts[account][:RECENT_TRANSACTIONS]
+    ]
 
 
 def _case_digest(
@@ -219,7 +236,15 @@ def open_case(
             "top_matches_category": top == result.category,
         },
     )
-    audit.append("lookup", {"tier": 0, "read_only": True, "payments": _lookup(rt.bank, text)})
+    audit.append(
+        "lookup",
+        {
+            "tier": 0,
+            "read_only": True,
+            "payments": _lookup(rt.bank, text),
+            "transactions": _transactions(rt.bank, text),
+        },
+    )
 
     action = recommend(result.category)
     if action is None:
@@ -440,6 +465,39 @@ def execute(
     }
     recorded = _record(rt, request_id, "execution", data)
     return Outcome(request_id, name.lower(), None if recorded else "audit_unrecorded")
+
+
+def repair_runs(
+    rt: Runtime, ledger: ExecutionLedger, initiated_by: str
+) -> list[tuple[str, ExecState, bool]]:
+    """Settle runs left behind by a stopped app: (case, end state, written to the case log).
+
+    The target is read, never called again. A run that moved on by itself is left out."""
+    settled = []
+    stopped = ledger.stopped(rt.clock())
+    ledger.recover_stale(rt.clock())
+    for request_id in stopped:
+        try:
+            if ledger.state(request_id) is ExecState.UNKNOWN:
+                ledger.reconcile(request_id, at=rt.clock())
+        except LedgerError as exc:
+            if exc.code not in ("invalid_transition", "not_unknown"):
+                raise
+        state = ledger.state(request_id)
+        if state is None or ledger.last_actor(request_id) != RECOVERY:
+            continue
+        data: dict[str, JsonValue] = {
+            "executor": RECOVERY,
+            "state": state.value,
+            "sent": False,
+            "initiated_by": _shown(initiated_by),
+        }
+        try:
+            recorded = _record(rt, request_id, "recovery", data)
+        except AuditChainError:  # a damaged log takes no new entries
+            recorded = False
+        settled.append((request_id, state, recorded))
+    return settled
 
 
 def _shown(principal: str) -> str:

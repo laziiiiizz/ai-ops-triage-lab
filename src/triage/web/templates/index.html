@@ -5,7 +5,7 @@
 {% if "open" in can %}
 <form method="post" action="/cases">
   <input type="hidden" name="csrf" value="{{ csrf }}">
-  <label>Ticket <select name="ticket_id">{% for id, subject in tickets %}<option value="{{ id }}">{{ id }}: {{ subject }}</option>{% endfor %}</select></label>
+  <label>Ticket <select name="ticket_id">{% for name, found in groups %}<optgroup label="{{ name }}">{% for id, subject in found %}<option value="{{ id }}">{{ id }}: {{ subject }}</option>{% endfor %}</optgroup>{% endfor %}</select></label>
   <button type="submit">Open case</button>
 </form>
 {% endif %}
@@ -15,7 +15,14 @@
   <button class="plain" type="submit">Expire overdue cases</button>
 </form>
 {% endif %}
+{% if "repair" in can %}
+<form method="post" action="/repair">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <button class="plain" type="submit">Repair stopped runs</button>
+</form>
+{% endif %}
 </div>
+{% if stopped %}<p class="why">{{ stopped }} run{{ "" if stopped == 1 else "s" }} stopped before finishing. A lead can repair {{ "it" if stopped == 1 else "them" }}: the app checks what happened and never runs the action again.</p>{% endif %}
 <div class="scroll">
 <table>
   <tr><th>Ticket</th><th>Subject</th><th>Category</th><th>Suggested step</th><th>Status</th><th>Decide before</th></tr>

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Features</h1>
+<div class="scroll">
+<table>
+  <tr><th>Feature</th><th>Where to find it</th><th>State</th><th>Requirement</th></tr>
+  {% for f in features %}
+  <tr>
+    <td><strong>{{ f.name }}</strong><br>{{ f.what }}</td>
+    <td>{% if f.link %}<a href="/{{ f.link[1:] }}">{{ f.where }}</a>{% else %}{{ f.where }}{% endif %}</td>
+    <td><span class="status">{{ f.state }}</span></td>
+    <td>{{ f.stories | join(", ") or "-" }}</td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+<h2>How it fits together</h2>
+<p>Each row is one job: who does it, the page or button, the code behind it and the tables it uses.</p>
+<div class="scroll"><img class="drawing" src="/architecture.svg" alt="Nine rows, from sign-in to scoring. Each links a role to its pages, code and tables. The Features table above lists the same jobs."></div>
+{% endblock %}

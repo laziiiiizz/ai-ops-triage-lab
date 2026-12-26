@@ -1,6 +1,7 @@
 """Load the synthetic bank records; repo data, so any defect stops the load."""
 
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -18,6 +19,15 @@ class StoreError(ValueError):
 class Store:
     payments: dict[str, dict[str, Any]]
     accounts: dict[str, list[dict[str, Any]]]
+
+    def accounts_with(self, payment_ref: str) -> list[str]:
+        """Accounts holding a transaction that names this payment."""
+        named = re.compile(rf"\b{re.escape(payment_ref)}\b")
+        return [
+            account
+            for account, txns in self.accounts.items()
+            if any(named.search(t["description"]) for t in txns)
+        ]
 
 
 def load_store(path: Path = BANK_STUB_PATH) -> Store:

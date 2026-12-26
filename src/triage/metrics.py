@@ -31,10 +31,15 @@ class MeteredProvider:
             if healthy is not None:
                 self._last_ok = healthy
 
+    def snapshot(self) -> tuple[dict[str, int], bool | None]:
+        """Calls by outcome, and whether the latest call got a reply (None before the first)."""
+        with self._lock:
+            return dict(self._calls), self._last_ok
+
     def text(self) -> str:
         """Prometheus text; the last-call gauge is absent until the model was asked once."""
-        with self._lock:
-            calls, last_ok = sorted(self._calls.items()), self._last_ok
+        counts, last_ok = self.snapshot()
+        calls = sorted(counts.items())
         lines = [
             "# HELP triage_model_calls_total Model calls by outcome since the server started.",
             "# TYPE triage_model_calls_total counter",

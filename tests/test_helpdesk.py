@@ -131,7 +131,7 @@ def test_recorded_replies_reach_the_queue_for_both_packs(
     replies = {"T-104": "helpdesk reply", "T-901": "bank reply"}
     (tmp_path / "demo_recordings.json").write_text(json.dumps(replies), encoding="utf-8")
     monkeypatch.setattr(web_main, "DATA_DIR", tmp_path)
-    provider, _ = web_main._provider(None)
+    provider = web_main.build_provider(None)[0]
     for tid, reply in replies.items():
         prompt = build_prompt(openable_ticket(tid), categories(runbooks_for(tid)))
         assert provider.complete(prompt) == reply

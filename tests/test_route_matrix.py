@@ -33,12 +33,16 @@ MAY = {
     ("GET", "/style.css"): EVERYONE,
     ("GET", "/metrics"): STAFF | {"scraper"},
     ("GET", "/"): STAFF,
+    ("GET", "/status"): STAFF,
+    ("GET", "/features"): STAFF,
+    ("GET", "/architecture.svg"): STAFF,
     ("GET", "/cases/{rid}"): STAFF,
     ("POST", "/logout"): STAFF,
     ("POST", "/cases"): frozenset({"requester", "approver", "lead"}),
     ("POST", "/cases/{rid}/decision"): frozenset({"approver", "lead"}),
     ("POST", "/cases/{rid}/execute"): frozenset({"approver", "lead"}),
     ("POST", "/expire"): frozenset({"lead"}),
+    ("POST", "/repair"): frozenset({"lead"}),
     # Only a signed alert is accepted here; no session or scrape token stands in for the signature
     ("POST", "/alerts"): frozenset(),
 }

@@ -22,13 +22,14 @@ Before this change, anyone who could reach 127.0.0.1:8000 could open cases, trig
 
    | Permission | Roles | Routes |
    |---|---|---|
-   | view | ops.l1, ops.l2, ops.lead, ops.recovery | `GET /`, `GET /cases/{id}` |
+   | view | ops.l1, ops.l2, ops.lead, ops.recovery | `GET /`, `GET /cases/{id}`, `GET /status`, `GET /features`, `GET /architecture.svg` |
    | open | ops.l1, ops.l2, ops.lead | `POST /cases` |
    | decide | ops.l2, ops.lead | `POST /cases/{id}/decision` |
    | execute | ops.l2, ops.lead | `POST /cases/{id}/execute` |
    | expire | ops.lead | `POST /expire` |
+   | repair | ops.lead | `POST /repair` |
    | view, or the scrape token | as view | `GET /metrics` |
-   | public | none | `GET /login`, `POST /login`, `GET /health` |
+   | public | none | `GET /login`, `POST /login`, `GET /health`, `GET /style.css` |
    | signed request | none (HMAC per request, ADR 0006) | `POST /alerts` |
    | any signed-in user | any role | `POST /logout` |
 

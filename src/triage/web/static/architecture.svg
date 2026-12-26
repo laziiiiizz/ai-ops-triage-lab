@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1220 868" width="1220" height="868" font-family="Segoe UI, sans-serif" font-size="15" fill="#1c2330">
+<title>Who uses each page, and the code and tables behind it</title>
+<rect width="1220" height="868" fill="#fff"/>
+<text x="20" y="34" font-weight="600" fill="#56606f">Who</text>
+<text x="310" y="34" font-weight="600" fill="#56606f">Page or button</text>
+<text x="640" y="34" font-weight="600" fill="#56606f">Code (src/triage)</text>
+<text x="970" y="34" font-weight="600" fill="#56606f">Tables (SQLite)</text>
+<rect x="20" y="50" width="250" height="98" rx="4" fill="#e6eff5" stroke="#c3cad3"/>
+<text x="32" y="74" font-weight="600">1. Sign in</text>
+<text x="32" y="94">Everyone</text>
+<path d="M274 99H299" stroke="#1f5f8b" stroke-width="2"/><path d="M298 94L306 99L298 104Z" fill="#1f5f8b"/>
+<rect x="310" y="50" width="290" height="98" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="322" y="74">GET /login</text>
+<text x="322" y="94">POST /login</text>
+<text x="322" y="114">POST /logout</text>
+<text x="322" y="134">GET /style.css</text>
+<path d="M604 99H629" stroke="#1f5f8b" stroke-width="2"/><path d="M628 94L636 99L628 104Z" fill="#1f5f8b"/>
+<rect x="640" y="50" width="290" height="98" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="652" y="74">web.session, identity</text>
+<text x="652" y="94">demo (issues the tokens)</text>
+<path d="M934 99H959" stroke="#1f5f8b" stroke-width="2"/><path d="M958 94L966 99L958 104Z" fill="#1f5f8b"/>
+<rect x="970" y="50" width="230" height="98" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="982" y="74">web_sessions</text>
+<text x="982" y="94">web_login_tokens_used</text>
+<rect x="20" y="160" width="250" height="98" rx="4" fill="#e6eff5" stroke="#c3cad3"/>
+<text x="32" y="184" font-weight="600">2. Open a ticket</text>
+<text x="32" y="204">Analyst, reviewer, lead</text>
+<path d="M274 209H299" stroke="#1f5f8b" stroke-width="2"/><path d="M298 204L306 209L298 214Z" fill="#1f5f8b"/>
+<rect x="310" y="160" width="290" height="98" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="322" y="184">GET /</text>
+<text x="322" y="204">POST /cases</text>
+<path d="M604 209H629" stroke="#1f5f8b" stroke-width="2"/><path d="M628 204L636 209L628 214Z" fill="#1f5f8b"/>
+<rect x="640" y="160" width="290" height="98" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="652" y="184">catalog, tickets, security</text>
+<text x="652" y="204">prompting, provider, schema</text>
+<text x="652" y="224">retrieval, runbooks, bankstub</text>
+<text x="652" y="244">recommend, policy, workflow</text>
+<path d="M934 209H959" stroke="#1f5f8b" stroke-width="2"/><path d="M958 204L966 209L958 214Z" fill="#1f5f8b"/>
+<rect x="970" y="160" width="230" height="98" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="982" y="184">cases</text>
+<text x="982" y="204">active_cases</text>
+<text x="982" y="224">audit_log</text>
+<rect x="20" y="270" width="250" height="78" rx="4" fill="#e6eff5" stroke="#c3cad3"/>
+<text x="32" y="294" font-weight="600">3. Decide</text>
+<text x="32" y="314">Reviewer or lead,</text>
+<text x="32" y="334">not the one who opened it</text>
+<path d="M274 309H299" stroke="#1f5f8b" stroke-width="2"/><path d="M298 304L306 309L298 314Z" fill="#1f5f8b"/>
+<rect x="310" y="270" width="290" height="78" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="322" y="294">GET /cases/{rid}</text>
+<text x="322" y="314">POST /cases/{rid}/decision</text>
+<path d="M604 309H629" stroke="#1f5f8b" stroke-width="2"/><path d="M628 304L636 309L628 314Z" fill="#1f5f8b"/>
+<rect x="640" y="270" width="290" height="78" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="652" y="294">approval, identity, workflow</text>
+<path d="M934 309H959" stroke="#1f5f8b" stroke-width="2"/><path d="M958 304L966 309L958 314Z" fill="#1f5f8b"/>
+<rect x="970" y="270" width="230" height="78" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="982" y="294">approvals</text>
+<text x="982" y="314">audit_log</text>
+<rect x="20" y="360" width="250" height="98" rx="4" fill="#e6eff5" stroke="#c3cad3"/>
+<text x="32" y="384" font-weight="600">4. Run once</text>
+<text x="32" y="404">Reviewer or lead,</text>
+<text x="32" y="424">not the one who approved it</text>
+<path d="M274 409H299" stroke="#1f5f8b" stroke-width="2"/><path d="M298 404L306 409L298 414Z" fill="#1f5f8b"/>
+<rect x="310" y="360" width="290" height="98" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="322" y="384">POST /cases/{rid}/execute</text>
+<path d="M604 409H629" stroke="#1f5f8b" stroke-width="2"/><path d="M628 404L636 409L628 414Z" fill="#1f5f8b"/>
+<rect x="640" y="360" width="290" height="98" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="652" y="384">workflow, execution</text>
+<path d="M934 409H959" stroke="#1f5f8b" stroke-width="2"/><path d="M958 404L966 409L958 414Z" fill="#1f5f8b"/>
+<rect x="970" y="360" width="230" height="98" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="982" y="384">executions</text>
+<text x="982" y="404">execution_events</text>
+<text x="982" y="424">sim_effects</text>
+<text x="982" y="444">audit_log</text>
+<rect x="20" y="470" width="250" height="58" rx="4" fill="#e6eff5" stroke="#c3cad3"/>
+<text x="32" y="494" font-weight="600">5. Clean up</text>
+<text x="32" y="514">Lead</text>
+<path d="M274 499H299" stroke="#1f5f8b" stroke-width="2"/><path d="M298 494L306 499L298 504Z" fill="#1f5f8b"/>
+<rect x="310" y="470" width="290" height="58" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="322" y="494">POST /expire</text>
+<text x="322" y="514">POST /repair</text>
+<path d="M604 499H629" stroke="#1f5f8b" stroke-width="2"/><path d="M628 494L636 499L628 504Z" fill="#1f5f8b"/>
+<rect x="640" y="470" width="290" height="58" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="652" y="494">workflow, execution</text>
+<path d="M934 499H959" stroke="#1f5f8b" stroke-width="2"/><path d="M958 494L966 499L958 504Z" fill="#1f5f8b"/>
+<rect x="970" y="470" width="230" height="58" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="982" y="494">execution_events</text>
+<text x="982" y="514">audit_log</text>
+<rect x="20" y="540" width="250" height="78" rx="4" fill="#e6eff5" stroke="#c3cad3"/>
+<text x="32" y="564" font-weight="600">6. Look</text>
+<text x="32" y="584">Everyone signed in,</text>
+<text x="32" y="604">auditor included</text>
+<path d="M274 579H299" stroke="#1f5f8b" stroke-width="2"/><path d="M298 574L306 579L298 584Z" fill="#1f5f8b"/>
+<rect x="310" y="540" width="290" height="78" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="322" y="564">GET /status</text>
+<text x="322" y="584">GET /features</text>
+<text x="322" y="604">GET /architecture.svg</text>
+<path d="M604 579H629" stroke="#1f5f8b" stroke-width="2"/><path d="M628 574L636 579L628 584Z" fill="#1f5f8b"/>
+<rect x="640" y="540" width="290" height="78" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="652" y="564">web.view, web.features</text>
+<text x="652" y="584">casestore, audit, compare</text>
+<text x="652" y="604">metrics, budget</text>
+<path d="M934 579H959" stroke="#1f5f8b" stroke-width="2"/><path d="M958 574L966 579L958 584Z" fill="#1f5f8b"/>
+<rect x="970" y="540" width="230" height="78" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="982" y="564">Reads only</text>
+<rect x="20" y="630" width="250" height="58" rx="4" fill="#e6eff5" stroke="#c3cad3"/>
+<text x="32" y="654" font-weight="600">7. Receive alerts</text>
+<text x="32" y="674">A sender with the key</text>
+<path d="M274 659H299" stroke="#1f5f8b" stroke-width="2"/><path d="M298 654L306 659L298 664Z" fill="#1f5f8b"/>
+<rect x="310" y="630" width="290" height="58" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="322" y="654">POST /alerts</text>
+<path d="M604 659H629" stroke="#1f5f8b" stroke-width="2"/><path d="M628 654L636 659L628 664Z" fill="#1f5f8b"/>
+<rect x="640" y="630" width="290" height="58" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="652" y="654">intake</text>
+<path d="M934 659H959" stroke="#1f5f8b" stroke-width="2"/><path d="M958 654L966 659L958 664Z" fill="#1f5f8b"/>
+<rect x="970" y="630" width="230" height="58" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="982" y="654">intake_nonces</text>
+<text x="982" y="674">intake_alerts</text>
+<rect x="20" y="700" width="250" height="58" rx="4" fill="#e6eff5" stroke="#c3cad3"/>
+<text x="32" y="724" font-weight="600">8. Monitor</text>
+<text x="32" y="744">Monitoring tool</text>
+<path d="M274 729H299" stroke="#1f5f8b" stroke-width="2"/><path d="M298 724L306 729L298 734Z" fill="#1f5f8b"/>
+<rect x="310" y="700" width="290" height="58" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="322" y="724">GET /health</text>
+<text x="322" y="744">GET /metrics</text>
+<path d="M604 729H629" stroke="#1f5f8b" stroke-width="2"/><path d="M628 724L636 729L628 734Z" fill="#1f5f8b"/>
+<rect x="640" y="700" width="290" height="58" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="652" y="724">metrics, budget, audit</text>
+<path d="M934 729H959" stroke="#1f5f8b" stroke-width="2"/><path d="M958 724L966 729L958 734Z" fill="#1f5f8b"/>
+<rect x="970" y="700" width="230" height="58" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="982" y="724">Reads only</text>
+<rect x="20" y="770" width="250" height="78" rx="4" fill="#e6eff5" stroke="#c3cad3"/>
+<text x="32" y="794" font-weight="600">9. Score</text>
+<text x="32" y="814">Command line</text>
+<path d="M274 809H299" stroke="#1f5f8b" stroke-width="2"/><path d="M298 804L306 809L298 814Z" fill="#1f5f8b"/>
+<rect x="310" y="770" width="290" height="78" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="322" y="794">triage.compare</text>
+<text x="322" y="814">triage.evaluate</text>
+<text x="322" y="834">tools/demo_run.py</text>
+<path d="M604 809H629" stroke="#1f5f8b" stroke-width="2"/><path d="M628 804L636 809L628 814Z" fill="#1f5f8b"/>
+<rect x="640" y="770" width="290" height="78" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="652" y="794">compare, evaluate, splits</text>
+<text x="652" y="814">scenarios</text>
+<path d="M934 809H959" stroke="#1f5f8b" stroke-width="2"/><path d="M958 804L966 809L958 814Z" fill="#1f5f8b"/>
+<rect x="970" y="770" width="230" height="78" rx="4" fill="#f4f6f8" stroke="#c3cad3"/>
+<text x="982" y="794">No tables</text>
+</svg>
