@@ -1,0 +1,79 @@
+:root {
+  --ink: #1c2330;
+  --soft: #56606f;
+  --line: #d5dae1;
+  --panel: #f4f6f8;
+  --accent: #1f5f8b;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: #fff;
+  font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+}
+
+header { background: var(--panel); border-bottom: 1px solid var(--line); }
+nav, .lab, main { max-width: 68rem; margin: 0 auto; padding: 0 1.25rem; }
+nav { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding-top: .75rem; }
+nav .home { margin-right: auto; font-weight: 600; text-decoration: none; }
+.lab { padding-bottom: .75rem; font-size: .875rem; color: var(--soft); }
+main { padding-top: 1.5rem; padding-bottom: 3rem; }
+
+h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 .75rem; }
+h2 { font-size: 1.15rem; margin: 2rem 0 .5rem; }
+a { color: var(--accent); }
+p { max-width: 70ch; }
+
+.bar { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin-bottom: 1.25rem; }
+.bar select { max-width: 24rem; }
+.scroll { overflow-x: auto; }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .55rem .75rem .55rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { font-size: .875rem; color: var(--soft); }
+
+.status {
+  display: inline-block;
+  padding: .1rem .5rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+  font-weight: 600;
+}
+
+.why { font-size: 1.05rem; font-weight: 600; }
+.note { font-size: .875rem; color: var(--soft); }
+
+blockquote {
+  max-width: 70ch;
+  margin: 0;
+  padding: .9rem 1.1rem;
+  background: var(--panel);
+  border-radius: 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+dl { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1.5rem; margin: 0; }
+dt { color: var(--soft); }
+dd { margin: 0; max-width: 60ch; }
+ol li { margin-bottom: .3rem; max-width: 70ch; }
+.log { font: .8125rem/1.5 Consolas, monospace; }
+.log li { max-width: none; overflow-wrap: anywhere; }
+
+input, select, button { font: inherit; padding: .4rem .6rem; border: 1px solid #8792a2; border-radius: 4px; }
+button { color: #fff; background: var(--accent); border-color: var(--accent); cursor: pointer; }
+button.plain { color: var(--ink); background: #fff; border-color: #8792a2; }
+:focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
+
+.decide { display: grid; gap: .75rem; max-width: 32rem; }
+.decide label { display: grid; gap: .2rem; }
+.decide button { justify-self: start; }
+
+@media (max-width: 40rem) {
+  dl { grid-template-columns: 1fr; gap: 0; }
+  dd { margin-bottom: .6rem; }
+}

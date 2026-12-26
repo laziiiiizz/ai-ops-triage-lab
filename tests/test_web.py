@@ -269,4 +269,4 @@ def test_the_queue_sorts_a_helpdesk_ticket_with_helpdesk_runbooks(db: Path) -> N
         "/login", data={"csrf": _csrf(client, "/login"), "principal": OPENER, "token": token}
     )
     page = client.post("/cases", data={"csrf": _csrf(client), "ticket_id": "T-104"}).text
-    assert "Status: awaiting_review" in page and "RB-16" in page
+    assert "Needs a person" in page and "RB-16" in page

@@ -28,7 +28,7 @@ flowchart LR
 
 | Boundary | Untrusted side | Control |
 |---|---|---|
-| Browser -> web queue | Every request | Loopback only, sign-in, a role check on every route, CSRF token on every form ([ADR 0005](adr/0005-web-login-and-roles.md)) |
+| Browser -> web queue | Every request | Loopback only, sign-in, a role check on every route except sign-in, health and the stylesheet, CSRF token on every form ([ADR 0005](adr/0005-web-login-and-roles.md)) |
 | Alert sender -> intake | Headers and body | HMAC signature, five-minute window, single-use nonce, 64 KiB limit; stored, never sent to the model ([ADR 0006](adr/0006-alert-intake.md)) |
 | Ticket text -> model | Ticket body and subject | Fixed delimiters in the prompt; injection signals recorded; flagged tickets never simulated |
 | Model output -> pipeline | Everything the model returns | Strict schema, extra fields refused, known categories only; the model never sets tier or action |
@@ -50,6 +50,7 @@ flowchart LR
 | `triage.execution` | Execution ledger: consume an approval once, lease, crash recovery, read-only reconcile |
 | `triage.scenarios` | 14 scripted scenarios with expected outcomes |
 | `triage.web` | Local approval queue: loopback only, trusted Host check, CSRF double-submit cookie, strict headers, 8 KB form limit; decisions and execution go through `triage.workflow` |
+| `triage.web.view` | Turns a stored case into the words on the page. Ticket text is masked, and shown only if it still matches the text that was sorted |
 | `triage.web.session` | Sign-in sessions and used login tokens, stored as hashes |
 | `triage.intake` | Receives signed alerts and drops repeats; opens no case |
 | `triage.metrics`, `triage.budget` | Model health and spend for `/metrics`; the daily cap refuses a call before it is made |

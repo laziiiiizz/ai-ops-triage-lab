@@ -9,7 +9,7 @@ machine route: no session or CSRF, only the sender's HMAC signature (`triage.int
 import hmac
 import ipaddress
 import secrets
-from collections.abc import Awaitable, Callable, Iterator, Mapping
+from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -24,10 +24,10 @@ from starlette.routing import Match
 from starlette.types import Scope
 
 from triage.approval import Verdict
-from triage.audit import AuditChainError, JsonValue
+from triage.audit import AuditChainError, AuditEvent, JsonValue
 from triage.bankstub.store import load_store
 from triage.budget import BudgetedProvider, metrics_text
-from triage.casestore import CaseStore
+from triage.casestore import Case, CaseStore
 from triage.catalog import openable_ticket, openable_tickets, runbooks_for
 from triage.execution import ExecutionLedger
 from triage.identity import APPROVER_ROLES, SyntheticIdentityProvider
@@ -37,8 +37,11 @@ from triage.intake import AlertIntake, recent_alerts
 from triage.metrics import MeteredProvider
 from triage.provider import ModelProvider
 from triage.runbooks import load_runbooks
+from triage.security.pii import redact_pii
+from triage.web import view
 from triage.web.session import SessionStore
 from triage.workflow import (
+    AUTHORIZED,
     Outcome,
     Runtime,
     decide,
@@ -64,7 +67,9 @@ PERMISSION_ROLES: Mapping[str, frozenset[str]] = {
     "signed_in": _ALL_ROLES,
 }
 # A route that is in none of the tables is refused; a test keeps the tables equal to the routes
-PUBLIC_ROUTES = frozenset({("GET", "/login"), ("POST", "/login"), ("GET", "/health")})
+PUBLIC_ROUTES = frozenset(
+    {("GET", "/login"), ("POST", "/login"), ("GET", "/health"), ("GET", "/style.css")}
+)
 INTAKE_ROUTE = ("POST", "/alerts")
 # Skips the session check because the handler verifies a per-request HMAC signature instead
 SIGNED_ROUTES = frozenset({INTAKE_ROUTE})
@@ -87,6 +92,7 @@ _HEADERS = {
     "referrer-policy": "no-referrer",
     "cache-control": "no-store",
 }
+_STYLE = Path(__file__).parent / "static" / "style.css"
 _TEMPLATES = Environment(
     loader=FileSystemLoader(Path(__file__).parent / "templates"),
     autoescape=select_autoescape(default=True),
@@ -224,9 +230,28 @@ def create_app(
             raise HTTPException(403, "csrf")
         return fields
 
+    def trail(rt: Runtime, rid: str) -> tuple[Sequence[AuditEvent], bool]:
+        try:
+            return rt.cases.events(rid), True
+        except AuditChainError:
+            return (), False
+
+    def status_of(rt: Runtime, ledger: ExecutionLedger, case: Case) -> str:
+        return view.status_text(
+            status(rt, case.request_id),
+            case.tier,
+            case.flagged,
+            ledger.state(case.request_id),
+            view.overdue(case, clock()),
+        )
+
     def result(request: Request, out: Outcome) -> HTMLResponse:
         label = outcome_label(out.outcome)
         return page(request, "result.html", outcome=label, why=out.why, rid=out.request_id)
+
+    @app.get("/style.css")
+    def style() -> Response:
+        return Response(_STYLE.read_text(encoding="utf-8"), media_type="text/css")
 
     @app.get("/login", response_class=HTMLResponse)
     def login_form(request: Request) -> HTMLResponse:
@@ -261,24 +286,34 @@ def create_app(
 
     @app.get("/", response_class=HTMLResponse)
     def index(request: Request) -> HTMLResponse:
+        tickets = openable_tickets()
         with runtime() as (rt, ledger):
             rows = []
             for rid in reversed(rt.cases.request_ids()):
                 case = rt.cases.case(rid)
-                if case is not None:
-                    executed = ledger.state(rid)
-                    rows.append({"case": case, "status": outcome_label(status(rt, rid)),
-                                 "execution": executed.value if executed else "-"})  # fmt: skip
+                if case is None:
+                    continue
+                events, verified = trail(rt, rid)
+                _, ticket = tickets.get(case.ticket_id, (None, None))
+                decided = rt.cases.decision(rid) is not None
+                rows.append(
+                    {
+                        "case": case,
+                        "view": view.case_view(case, events, ticket),
+                        "status": status_of(rt, ledger, case) if verified else "Log damaged",
+                        "expires": "-" if decided else view.when(case.expires_at),
+                    }
+                )
         alerts = [
             {
                 "name": a.name or "unnamed",
-                "started": a.starts_at[:40],
-                "received": datetime.fromtimestamp(a.received_at, UTC).isoformat(),
+                "started": view.when(a.starts_at)[:40],
+                "received": view.when(datetime.fromtimestamp(a.received_at, UTC).isoformat()),
             }
             for a in recent_alerts(db_path)
         ]
-        tickets = sorted(openable_tickets())
-        return page(request, "index.html", rows=rows, tickets=tickets, alerts=alerts)
+        choices = [(tid, redact_pii(t.subject).text) for tid, (_, t) in sorted(tickets.items())]
+        return page(request, "index.html", rows=rows, tickets=choices, alerts=alerts)
 
     @app.post("/cases")
     async def open_new(request: Request) -> Response:
@@ -302,20 +337,26 @@ def create_app(
             case = rt.cases.case(rid)
             if case is None:
                 return page(request, "error.html", 404, error="unknown_case")
-            try:
-                events, verified = rt.cases.events(rid), True
-            except AuditChainError:
-                events, verified = (), False
-            executed = ledger.state(rid)
+            events, verified = trail(rt, rid)
+            _, ticket = openable_tickets().get(case.ticket_id, (None, None))
+            books = runbooks_for(case.ticket_id) if ticket else ()
+            principal, decision = str(request.state.principal), rt.cases.decision(rid)
+            approved = verified and status(rt, rid) == AUTHORIZED
             return page(
                 request,
                 "case.html",
                 case=case,
-                status=outcome_label(status(rt, rid)) if verified else "chain_broken",
-                decided=rt.cases.decision(rid) is not None,
+                view=view.case_view(case, events, ticket, books),
+                status=status_of(rt, ledger, case) if verified else "Log damaged",
+                opened=view.when(case.created_at),
+                expires=view.when(case.expires_at),
+                decision=decision,
+                decide_open=verified and bool(case.tier) and decision is None,
+                decide_block=view.decision_block(case, principal, clock(), rt.policy_version),
+                run_open=approved and case.tier == 1 and ledger.state(rid) is None,
+                run_block=view.run_block(decision, principal) if decision else None,
                 events=events,
                 verified=verified,
-                execution=executed.value if executed else None,
             )
 
     @app.post("/cases/{rid}/decision", response_class=HTMLResponse)
