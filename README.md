@@ -2,7 +2,7 @@
 
 An assistant that sorts synthetic bank payment problems and IT helpdesk tickets. A local AI model, qwen3.5, picks a category, the app finds the matching runbook and suggests the next step, and a person decides. Every step goes into a hash-chained log, so a changed entry shows up. The log is not signed: someone with full access to the database could rebuild it.
 
-![The queue page with a payment case, a helpdesk case and one alert](docs/images/queue.png)
+![The queue page with two payment cases, a helpdesk case and one alert](docs/images/queue.png)
 
 All data is invented. Reviewers are synthetic, actions are simulated, and nothing is ever sent.
 
