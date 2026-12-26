@@ -95,25 +95,46 @@ def test_every_action_has_a_tier() -> None:
 
 def test_lookup_is_read_only_on_any_category() -> None:
     for category in EXPECTED:
-        decision = authorize(_result(category), Action.LOOKUP)
+        decision = authorize(_result(category), Action.LOOKUP, category)
         assert decision.tier is Tier.AUTO_READ_ONLY
         assert decision.executable and not decision.requires_approval
 
 
 def test_dangerous_action_is_recommend_only_even_on_a_low_tier_category() -> None:
-    decision = authorize(_result("missed_cutoff"), Action.RELEASE_HOLD)
+    decision = authorize(_result("missed_cutoff"), Action.RELEASE_HOLD, "missed_cutoff")
     assert decision.tier is Tier.RECOMMEND_ONLY
     assert not decision.executable
 
 
 def test_draft_on_tier_one_category_needs_one_approver() -> None:
-    decision = authorize(_result("payment_not_received"), Action.TRACE_REQUEST)
+    decision = authorize(
+        _result("payment_not_received"), Action.TRACE_REQUEST, "payment_not_received"
+    )
     assert decision.tier is Tier.ONE_APPROVER
     assert decision.executable and decision.requires_approval
 
 
+def test_runbook_for_a_stricter_category_makes_the_action_recommend_only() -> None:
+    decision = authorize(
+        _result("payment_not_received"), Action.TRACE_REQUEST, runbook_category="sanctions_hold"
+    )
+    assert decision.tier is Tier.RECOMMEND_ONLY
+    assert not decision.executable
+
+
+@pytest.mark.parametrize("found", [None, "not_in_the_table"])
+def test_no_known_runbook_makes_the_action_recommend_only(found: str | None) -> None:
+    decision = authorize(_result("payment_not_received"), Action.TRACE_REQUEST, found)
+    assert decision.tier is Tier.RECOMMEND_ONLY
+
+
+def test_runbook_never_loosens_a_strict_category() -> None:
+    decision = authorize(_result("sanctions_hold"), Action.DRAFT_REPLY, "payment_not_received")
+    assert decision.tier is Tier.RECOMMEND_ONLY
+
+
 def test_draft_on_tier_two_category_stays_recommend_only() -> None:
-    decision = authorize(_result("sanctions_hold"), Action.DRAFT_REPLY)
+    decision = authorize(_result("sanctions_hold"), Action.DRAFT_REPLY, "sanctions_hold")
     assert decision.tier is Tier.RECOMMEND_ONLY
     assert not decision.executable
 
@@ -124,7 +145,7 @@ def test_draft_on_tier_two_category_stays_recommend_only() -> None:
 )
 def test_money_moving_actions_are_never_executable(action: Action) -> None:
     for category in EXPECTED:
-        assert not authorize(_result(category), action).executable
+        assert not authorize(_result(category), action, category).executable
 
 
 def test_action_table_cannot_be_changed_at_runtime() -> None:
@@ -134,7 +155,7 @@ def test_action_table_cannot_be_changed_at_runtime() -> None:
 
 def test_unknown_category_fails_closed_for_actions_too() -> None:
     with pytest.raises(PolicyError):
-        authorize(_result("crypto_refund"), Action.LOOKUP)
+        authorize(_result("crypto_refund"), Action.LOOKUP, "crypto_refund")
 
 
 def test_recommend_only_tier_is_never_executable() -> None:

@@ -11,7 +11,7 @@ def test_every_scenario_reaches_its_expected_outcome(tmp_path: Path) -> None:
     results = run_scenarios(tmp_path / "s.db")
     failed = [(r.name, r.expected, r.actual) for r in results if not r.passed]
     assert failed == []
-    assert len(results) == 13
+    assert len(results) == 14
 
 
 def test_execution_scenarios_run_once_inside_their_own_window(tmp_path: Path) -> None:

@@ -55,7 +55,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--db", type=Path, required=True)
     parser.add_argument("--model", help="local Ollama model; omit for recorded replies")
     parser.add_argument(
-        "--scenarios", action="store_true", help="run the 13 scripted demo scenarios"
+        "--scenarios", action="store_true", help="run the 14 scripted demo scenarios"
     )
     args = parser.parse_args(argv)
     if args.db.exists():

@@ -211,11 +211,12 @@ def open_case(
     audit.append("triage", {**triage, "result": result.model_dump(mode="json")})
 
     hits = RunbookIndex(books).search(text, k=3)
+    top = hits[0].category if hits else None
     audit.append(
         "retrieval",
         {
             "runbooks": [h.runbook_id for h in hits],
-            "top_matches_category": bool(hits) and hits[0].category == result.category,
+            "top_matches_category": top == result.category,
         },
     )
     audit.append("lookup", {"tier": 0, "read_only": True, "payments": _lookup(rt.bank, text)})
@@ -235,7 +236,7 @@ def open_case(
             opened_by=opened_by,
         )
     try:
-        decision = authorize(result, action)
+        decision = authorize(result, action, runbook_category=top)
     except PolicyError:
         return _finish(
             rt,

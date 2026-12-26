@@ -92,6 +92,12 @@ def test_policy_version_is_stable_and_tracks_the_tables(monkeypatch: pytest.Monk
     assert policy_version() != v
 
 
+def test_policy_version_tracks_the_tier_rule(monkeypatch: pytest.MonkeyPatch) -> None:
+    v = policy_version()
+    monkeypatch.setattr("triage.recommend.TIER_RULE", "another rule")
+    assert policy_version() != v
+
+
 def test_token_expires_and_its_expiry_cannot_be_edited() -> None:
     token = IDP.issue(*ARGS, reason=R, at=NOW, ttl=timedelta(minutes=5))
     assert IDP.verify(token, *ARGS, reason=R, at=NOW + timedelta(minutes=5))

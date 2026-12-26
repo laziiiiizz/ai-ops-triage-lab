@@ -9,7 +9,7 @@ import json
 from collections.abc import Mapping
 from types import MappingProxyType
 
-from triage.policy import ACTION_TIER, TIER_BY_CATEGORY, Action
+from triage.policy import ACTION_TIER, TIER_BY_CATEGORY, TIER_RULE, Action
 
 RECOMMENDED_ACTION: Mapping[str, Action | None] = MappingProxyType(
     {
@@ -45,10 +45,11 @@ def recommend(category: str) -> Action | None:
 
 
 def policy_version() -> str:
-    """SHA-256 of every table that decides an outcome; reviews under a changed policy fail."""
+    """SHA-256 of the tables and the tier rule; reviews under a changed policy fail."""
     tables = {
         "tier_by_category": {k: int(v) for k, v in TIER_BY_CATEGORY.items()},
         "action_tier": {k.value: int(v) for k, v in ACTION_TIER.items()},
+        "tier_rule": TIER_RULE,
         "recommended": {k: (v.value if v else None) for k, v in RECOMMENDED_ACTION.items()},
     }
     body = json.dumps(tables, sort_keys=True, separators=(",", ":"))
