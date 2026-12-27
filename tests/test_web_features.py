@@ -171,10 +171,35 @@ def test_half_a_budget_is_refused(tmp_path: Path, extra: list[str]) -> None:
 def test_every_feature_link_opens(lee: TestClient) -> None:
     page = lee.get("/features").text
     links = {f.link for f in FEATURES if f.link}
-    assert links >= {"/", "/status", "/metrics", "/health"}
+    assert links >= {"/", "/#alerts", "/status#scores", "/status#monitoring"}
     for link in links:
         assert f'href="{link}"' in page
         assert lee.get(link, follow_redirects=False).status_code == 200
+
+
+def test_every_link_opens_a_page_with_the_menu(tmp_path: Path) -> None:
+    sam = client_for(tmp_path / "web.db", "human:sam.lead")
+    open_case(sam, "T-901")
+    todo, seen = ["/"], set()
+    while todo:
+        link = todo.pop()
+        if link in seen:
+            continue
+        seen.add(link)
+        page = sam.get(link)
+        assert page.status_code == 200, link
+        assert "<nav>" in page.text, f"{link} has no menu, so there is no way back"
+        section = link.partition("#")[2]
+        assert not section or f'id="{section}"' in page.text, link
+        todo += re.findall(r'<a [^>]*href="([^"]+)"', page.text)
+    assert len(seen) >= 7
+
+
+def test_the_status_page_shows_what_monitoring_tools_read(lee: TestClient) -> None:
+    open_case(lee, "T-901")
+    page = lee.get("/status").text
+    assert "Database and case logs are fine" in page
+    assert lee.get("/metrics").text.strip() in unescape(page)
 
 
 def test_the_features_page_lists_every_feature(lee: TestClient) -> None:

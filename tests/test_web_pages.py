@@ -200,6 +200,8 @@ def test_a_damaged_log_is_reported_and_the_queue_still_opens(site: Site) -> None
     queue = dana.get("/")
     assert queue.status_code == 200
     assert "Log damaged" in queue.text and other in queue.text
+    assert "A case log is damaged" in dana.get("/status").text
+    assert dana.get("/health").json()["chains_ok"] is False
 
 
 def test_model_text_cannot_add_html(tmp_path: Path) -> None:

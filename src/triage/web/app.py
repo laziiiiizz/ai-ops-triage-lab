@@ -320,6 +320,10 @@ def create_app(
             for row in s.rows
         ]
 
+    def raw_numbers() -> str:
+        budget = provider if isinstance(provider, BudgetedProvider) else None
+        return metrics_text(budget) + metered.text()
+
     @app.get("/style.css")
     def style() -> Response:
         return Response((_STATIC / "style.css").read_text(encoding="utf-8"), media_type="text/css")
@@ -357,6 +361,7 @@ def create_app(
             damaged=damaged,
             stopped=stopped,
             scores=scores(),
+            numbers=raw_numbers(),
         )
 
     @app.get("/login", response_class=HTMLResponse)
@@ -560,8 +565,7 @@ def create_app(
 
     @app.get("/metrics", response_class=PlainTextResponse)
     def metrics() -> str:
-        budget = provider if isinstance(provider, BudgetedProvider) else None
-        return metrics_text(budget) + metered.text()
+        return raw_numbers()
 
     # Public, so it reports only up/degraded: case counts and versions stay behind sign-in
     @app.get("/health")
