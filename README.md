@@ -14,6 +14,18 @@ All data is invented. Reviewers are synthetic, actions are simulated, and nothin
 4. Someone other than the person who opened the case approves or rejects it.
 5. An approved action runs once, as a simulation.
 
+The app masks private numbers and suggests a step. This picture uses an example answer:
+
+![A payment ticket with the phone and account numbers masked, and the suggested step](docs/images/suggestion.png)
+
+Someone else decides, and has to give a reason:
+
+![The decision form with the verdict, the reason and the one-time token](docs/images/decision.png)
+
+A ticket that was already handled is not opened again:
+
+![A notice that says who opened the ticket and that nothing is left to run](docs/images/already-open.png)
+
 Moving money and releasing holds are never run by the app. Neither is anything on a helpdesk ticket: the app suggests a next step, and a person does the work.
 
 Alerts from Alertmanager can also be received over a signed webhook. They are listed on the queue page and do not open cases.
@@ -24,7 +36,7 @@ More detail: [architecture](docs/architecture.md), [modules](docs/modules.md), [
 
 ```powershell
 uv sync
-uv run python tools/demo_run.py --db out/demo.db                 # 5 payment tickets, recorded model replies
+uv run python tools/demo_run.py --db out/demo.db                 # 5 payment tickets, example answers
 uv run python tools/demo_run.py --db out/s.db --scenarios        # 14 scenarios with expected outcomes
 ```
 
@@ -36,7 +48,7 @@ uv run python -m triage.web --db out/web.db --model qwen3.5:latest        # http
 uv run python -m triage.demo login-token --principal human:dana.reviewer
 ```
 
-Without `--model`, the queue replays recorded replies. The ticket list shows which tickets have one; the others go to a person.
+Without `--model`, the queue uses saved replies: example answers for 11 tickets and recorded qwen3.5 replies for 10 more. The ticket list shows which tickets have one; the others go to a person.
 
 The Features page lists what works, what does not, and where to find it. The Status page shows the model, damaged logs, stopped runs and test scores.
 
@@ -49,7 +61,7 @@ The Features page lists what works, what does not, and where to find it. The Sta
 | Payments, pilot (10 tickets) | 9/10 | 9/10 |
 | Helpdesk (39 labeled tickets) | 34/39 | no recorded run |
 
-On payments the model does no better than plain keyword search. The sets are small and the labels are drafts, so this shows the pipeline works, not how accurate it would be on real tickets. The held-out payment tickets have not been scored. Full tables: [docs/results.md](docs/results.md).
+On payments the model does no better than plain keyword search. A second prompt got 10/10, but one ticket is too little to switch on, so the app still uses the first. The sets are small and the labels are drafts, so this shows the pipeline works, not how accurate it would be on real tickets. The held-out payment tickets have not been scored. Full tables: [docs/results.md](docs/results.md).
 
 ## Data
 
