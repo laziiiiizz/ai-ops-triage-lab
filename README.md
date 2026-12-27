@@ -58,10 +58,11 @@ The Features page lists what works, what does not, and where to find it. The Sta
 
 | Set | Keyword search | qwen3.5 |
 |---|---|---|
+| Payments, final test (25 tickets) | 15/25 | 22/25 |
 | Payments, pilot (10 tickets) | 9/10 | 9/10 |
-| Helpdesk (39 labeled tickets) | 34/39 | no recorded run |
+| Helpdesk (39 labeled tickets) | 34/39 | 37/39 |
 
-On payments the model does no better than plain keyword search. A second prompt got 10/10, but one ticket is too little to switch on, so the app still uses the first. The sets are small and the labels are drafts, so this shows the pipeline works, not how accurate it would be on real tickets. The held-out payment tickets have not been scored. Full tables: [docs/results.md](docs/results.md).
+The final test used payment tickets the model had not been scored on. It ran once, and qwen3.5 did better than keyword search (exact McNemar test, p = 0.016). On helpdesk it is ahead by three tickets, which could be chance. All tickets are synthetic and the labels are drafts, so this is not accuracy on real tickets. Full tables, misses and limits: [docs/results.md](docs/results.md).
 
 ## Data
 
