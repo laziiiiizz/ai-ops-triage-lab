@@ -84,7 +84,7 @@ REVIEW_REASONS: Mapping[str, str] = {
     "provider_bad_response": "the model server sent something unreadable",
     "provider_http_error": "the model server reported an error",
     "provider_incomplete": "the reply was not finished",
-    "provider_no_recording": "there is no recorded reply for this ticket",
+    "provider_no_recording": "there is no saved reply for this ticket",
     "provider_oversize": "the reply was too long",
     "provider_timeout": "the model took too long",
     "provider_truncated": "the reply was cut off",

@@ -1,6 +1,6 @@
 """Run the approval queue on 127.0.0.1.
 
-  uv run python -m triage.web --db out/web.db                          # recorded replies
+  uv run python -m triage.web --db out/web.db                          # saved replies
   uv run python -m triage.web --db out/web.db --model qwen3.5:latest   # local Ollama model
 
 Tokens are issued out of band: `python -m triage.demo login-token ...` to sign in and
@@ -64,7 +64,7 @@ def build_provider(
     budget: tuple[float, float, float] | None = None,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> tuple[ModelProvider, dict[str, str], frozenset[str] | None]:
-    """The model, what to record about it, and the tickets with a recorded reply (None: live).
+    """The model, what to record about it, and the tickets with a saved reply (None: live).
 
     budget is (USD per 1k input tokens, USD per 1k output tokens, daily cap in USD)."""
     if model:
@@ -93,7 +93,7 @@ def build_provider(
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", type=Path, required=True)
-    parser.add_argument("--model", help="local Ollama model; omit for recorded replies")
+    parser.add_argument("--model", help="local Ollama model; omit for saved replies")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--usd-per-1k-input", type=float, help="price of 1,000 input tokens")

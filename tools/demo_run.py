@@ -4,7 +4,7 @@ Tier-1 cases are approved by one synthetic reviewer, tier-2 cases rejected by an
 Exits non-zero unless every case reaches a final state, every audit chain verifies and no
 action was authorized without a recorded approval.
 
-  uv run python tools/demo_run.py --db out/demo.db                      # recorded replies
+  uv run python tools/demo_run.py --db out/demo.db                      # example answers
   uv run python tools/demo_run.py --db out/demo.db --model qwen3.5:latest  # local model
 """
 
@@ -53,7 +53,7 @@ def _provider(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", type=Path, required=True)
-    parser.add_argument("--model", help="local Ollama model; omit for recorded replies")
+    parser.add_argument("--model", help="local Ollama model; omit for example answers")
     parser.add_argument(
         "--scenarios", action="store_true", help="run the 14 scripted demo scenarios"
     )

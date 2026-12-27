@@ -116,15 +116,15 @@ def test_the_ticket_list_marks_recorded_replies(tmp_path: Path) -> None:
     ready = frozenset({"T-001", "T-901"})
     page = client_for(tmp_path / "web.db", recorded=ready).get("/").text
     groups = dict(re.findall(r'<optgroup label="([^"]+)">(.*?)</optgroup>', page, re.S))
-    assert set(groups) == {"Recorded reply", "Payments, no recorded reply",
-                           "Helpdesk, no recorded reply"}  # fmt: skip
-    assert re.findall(r'value="([^"]+)"', groups["Recorded reply"]) == ["T-001", "T-901"]
+    assert set(groups) == {"Saved reply", "Payments, no saved reply",
+                           "Helpdesk, no saved reply"}  # fmt: skip
+    assert re.findall(r'value="([^"]+)"', groups["Saved reply"]) == ["T-001", "T-901"]
     assert len(re.findall("<option", page)) == len(openable_tickets())
 
 
 def test_a_live_model_needs_no_marks(lee: TestClient) -> None:
     page = lee.get("/").text
-    assert "no recorded reply" not in page
+    assert "no saved reply" not in page
     assert '<optgroup label="Payments">' in page and '<optgroup label="Helpdesk">' in page
 
 
@@ -134,6 +134,13 @@ def test_the_status_page_follows_the_model(lee: TestClient) -> None:
     assert "No daily cap is set" in before
     open_case(lee, "T-901")
     assert "Last call answered" in lee.get("/status").text
+
+
+def test_the_status_page_says_when_answers_are_saved(tmp_path: Path) -> None:
+    saved = client_for(tmp_path / "a.db", recorded=frozenset({"T-901"})).get("/status").text
+    assert "saved replies, no live model" in saved and "recorded-replies" not in saved
+    live = client_for(tmp_path / "b.db", provider=build_provider("some-model")[0])
+    assert "no live model" not in live.get("/status").text
 
 
 def test_the_status_page_shows_the_saved_scores(lee: TestClient) -> None:

@@ -106,6 +106,7 @@ _STATIC = Path(__file__).parent / "static"
 # Read by programs, so their errors stay JSON
 _MACHINE_PATHS = frozenset({"/alerts", "/health", "/metrics"})
 _HTTP_CODES = {404: "not_found", 405: "not_found"}
+_SAVED_REPLIES = "saved replies, no live model"
 _SPLITS = {"dev": "Payments, dev", "pilot": "Payments, pilot", HELPDESK: "Helpdesk"}
 _ROWS = {"keyword": "Keyword search", "v1": "Model, prompt 1", "v2": "Model, prompt 2"}
 _TEMPLATES = Environment(
@@ -159,7 +160,7 @@ def create_app(
     """metrics_token lets a local scraper read /metrics with 'Authorization: Bearer <token>'.
 
     intake_key turns on POST /alerts; without it the route answers 404.
-    recorded names the tickets with a recorded reply; None means a live model answers.
+    recorded names the tickets with a saved reply; None means a live model answers.
     """
     if metrics_token is not None and len(metrics_token) < MIN_METRICS_TOKEN:
         raise ValueError(f"metrics token must be at least {MIN_METRICS_TOKEN} characters")
@@ -294,11 +295,11 @@ def create_app(
         )
 
     def ticket_groups() -> list[tuple[str, list[tuple[str, str]]]]:
-        groups: dict[str, list[tuple[str, str]]] = {"Recorded reply": []}
+        groups: dict[str, list[tuple[str, str]]] = {"Saved reply": []}
         for tid, (source, ticket) in sorted(openable_tickets().items()):
             name = "Helpdesk" if source == HELPDESK else "Payments"
             if recorded is not None:
-                name = "Recorded reply" if tid in recorded else f"{name}, no recorded reply"
+                name = "Saved reply" if tid in recorded else f"{name}, no saved reply"
             groups.setdefault(name, []).append((tid, redact_pii(ticket.subject).text))
         return [(name, found) for name, found in groups.items() if found]
 
@@ -348,7 +349,7 @@ def create_app(
         return page(
             request,
             "status.html",
-            model=provenance.get("model", "unknown"),
+            model=provenance.get("model", "unknown") if recorded is None else _SAVED_REPLIES,
             answered=calls.get("ok", 0),
             failed=[
                 (view.REVIEW_REASONS.get(code, code), n)
