@@ -15,7 +15,7 @@
   <dt>Case logs</dt><dd>{% if damaged %}{{ damaged | length }} of {{ cases }} damaged:{% for rid in damaged %} <a href="/cases/{{ rid }}">{{ rid[:8] }}</a>{% endfor %}{% else %}All {{ cases }} checked, none damaged{% endif %}</dd>
   <dt>Stopped runs</dt><dd>{% if stopped %}{% for rid in stopped %}<a href="/cases/{{ rid }}">{{ rid[:8] }}</a> {% endfor %}{% else %}None{% endif %}</dd>
 </dl>
-<h2>Saved test scores</h2>
+<h2 id="scores">Saved test scores</h2>
 <p>How often the right category was picked, replayed from saved replies. The sets are small and use draft labels, so this is not accuracy on real tickets.</p>
 <div class="scroll">
 <table>
@@ -26,6 +26,8 @@
   {% endfor %}
 </table>
 </div>
-<h2>For monitoring tools</h2>
-<p><a href="/health">Health check</a>, <a href="/metrics">raw numbers</a></p>
+<h2 id="monitoring">For monitoring tools</h2>
+<dl><dt>Health check</dt><dd>{% if damaged %}A case log is damaged{% else %}Database and case logs are fine{% endif %}</dd></dl>
+<p>Programs read this at <code>/health</code> and <code>/metrics</code>.</p>
+<details><summary>Raw numbers</summary><pre class="scroll">{{ numbers }}</pre></details>
 {% endblock %}

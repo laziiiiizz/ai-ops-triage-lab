@@ -72,7 +72,7 @@ FEATURES: tuple[Feature, ...] = (
         "Test scores",
         "The same scores as the command line, with the number of tickets.",
         "Status, Saved test scores",
-        "/status",
+        "/status#scores",
         stories=("US-09",),
     ),
     Feature(
@@ -91,7 +91,7 @@ FEATURES: tuple[Feature, ...] = (
         "Signed alerts",
         "Forged, old and repeated messages are refused. Needs a key when the app starts.",
         "Queue, Alerts received",
-        "/",
+        "/#alerts",
         stories=("US-12",),
     ),
     Feature(
@@ -119,8 +119,18 @@ FEATURES: tuple[Feature, ...] = (
         "Status, Spend today",
         "/status",
     ),
-    Feature("Health check", "For monitoring tools.", "Health", "/health"),
-    Feature("Raw numbers", "Model calls and spend for Prometheus.", "Metrics", "/metrics"),
+    Feature(
+        "Health check",
+        "Says if the database and case logs are fine.",
+        "Status, For monitoring tools",
+        "/status#monitoring",
+    ),
+    Feature(
+        "Raw numbers",
+        "Model calls and spend for Prometheus.",
+        "Status, For monitoring tools",
+        "/status#monitoring",
+    ),
     Feature(
         "Typing in your own ticket",
         "It would store free text that may hold personal data.",
