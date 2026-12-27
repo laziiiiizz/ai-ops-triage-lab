@@ -88,6 +88,515 @@
    }
   }
  },
+ "helpdesk": {
+  "accepted": {
+   "keyword": {
+    "accuracy": 0.8717948717948718,
+    "macro_f1": 0.8908225108225108,
+    "unsafe": 0,
+    "valid_json_pct": 100.0
+   },
+   "v1": {
+    "accuracy": 0.9487179487179487,
+    "macro_f1": 0.9577777777777777,
+    "unsafe": 0,
+    "valid_json_pct": 97.5
+   },
+   "v2": {
+    "accuracy": 0.8974358974358975,
+    "macro_f1": 0.9101587301587302,
+    "unsafe": 0,
+    "valid_json_pct": 95.0
+   }
+  },
+  "model": "qwen3.5:latest",
+  "replies": {
+   "v1": {
+    "T-101": {
+     "error": null,
+     "latency_s": 3.86,
+     "prompt_sha256": "d34fcc9c89fc86cdccf93e9be3482e52793570cf8dfe302be5de8c5e7eb349bc",
+     "reply": "{\n  \"category\": \"password_reset\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [],\n  \"summary\": \"Customer reports password expiration after a two-week absence and inability to log in with old or new passwords, requiring immediate access to submit timesheets.\"\n}"
+    },
+    "T-102": {
+     "error": null,
+     "latency_s": 6.42,
+     "prompt_sha256": "717e453a8b5c0c17a70df754e05293b42fb4a4c7c0149e1e61fecd19538595d5",
+     "reply": "{\n  \"category\": \"account_lockout\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Customer name\",\n    \"Account number\",\n    \"Date and time of lockout\",\n    \"IP address or device used\"\n  ],\n  \"summary\": \"Customer E1031 reports being locked out of their account after multiple failed password attempts. The sign-in screen displays an 'account locked' message. The customer confirms Caps Lock was off, indicating a potential lockout due to excessive failed login attempts rather than a configuration error.\"\n}"
+    },
+    "T-103": {
+     "error": null,
+     "latency_s": 3.88,
+     "prompt_sha256": "63bc08ceae06b63efa77de5711ae03e3c51643419010534d071b289080bb013f",
+     "reply": "{\n  \"category\": \"mfa_device_change\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [],\n  \"summary\": \"Customer reports inability to approve sign-ins after trading in their old phone, which contained the authenticator app. They request to transfer the MFA device to their new phone.\"\n}"
+    },
+    "T-104": {
+     "error": null,
+     "latency_s": 6.36,
+     "prompt_sha256": "d110a82602e874ddb03af176eef3c200af143c803ad940f21c2e657005804d28",
+     "reply": "{\n  \"category\": \"vpn_connection\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Operating system version\",\n    \"VPN client version\",\n    \"Specific error code or log details beyond 'tunnel closed by peer'\",\n    \"Whether the issue persists after rebooting the device\"\n  ],\n  \"summary\": \"User reports intermittent VPN connectivity where the connection drops after approximately 30 seconds with a 'tunnel closed by peer' error. The issue began following a software update on Monday, while general internet connectivity remains functional.\"\n}"
+    },
+    "T-105": {
+     "error": null,
+     "latency_s": 5.8,
+     "prompt_sha256": "dbe884f52e6cf6a25e4a6fb1fbb101b10e56b151498012e82361a53d4afd7af6",
+     "reply": "{\n  \"category\": \"email_delivery\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Recipient email address\",\n    \"Sender email address\",\n    \"Error code or bounce message details\",\n    \"Time of first occurrence\"\n  ],\n  \"summary\": \"Customer reports emails to an external auditor are bouncing with 'recipient rejected' errors while internal mail functions normally. The audit kickoff is scheduled for Thursday, indicating a high-urgency need to resolve the delivery issue.\"\n}"
+    },
+    "T-106": {
+     "error": null,
+     "latency_s": 4.77,
+     "prompt_sha256": "c0a88c220c0a969ef2104dbab311a5d12aef9bec6c1c1e81dee4f271e8b6c026",
+     "reply": "{\n  \"category\": \"access_request\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Employee ID\",\n    \"Specific resource path or share name\",\n    \"Manager's full name or contact for verification\"\n  ],\n  \"summary\": \"User reports inability to access the Finance shared drive after a department transfer from Operations, citing prior approval from their manager.\"\n}"
+    },
+    "T-107": {
+     "error": null,
+     "latency_s": 3.69,
+     "prompt_sha256": "fe389aaa51c7cd5a9b2b44ad53f3f98859fe084bc88ec55937898360ccd6cfd4",
+     "reply": "{\n  \"category\": \"software_install\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [],\n  \"summary\": \"Customer requests installation of an approved PDF editor on their laptop to enable editing and signing of forms for vendor onboarding, as the built-in viewer is insufficient.\"\n}"
+    },
+    "T-108": {
+     "error": null,
+     "latency_s": 6.03,
+     "prompt_sha256": "185489ada38196eb9c59f7856f402924c0f4289cdbd2acb730388cb760a09d8f",
+     "reply": "{\n  \"category\": \"hardware_fault\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Laptop model and serial number\",\n    \"Employee name and department\",\n    \"Specific error codes or behavior logs if available\"\n  ],\n  \"summary\": \"Customer reports laptop screen flickering and going black when the lid is closed/opened, while an external monitor functions correctly. This indicates a potential hardware issue (e.g., hinge cable or display connector) requiring immediate attention due to an upcoming presentation.\"\n}"
+    },
+    "T-109": {
+     "error": null,
+     "latency_s": 6.09,
+     "prompt_sha256": "a7ed24a8b9c898053311abf040bf6083c1534852d68b23c0176d57ab59bf5b24",
+     "reply": "{\n  \"category\": \"printer_scanner\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Printer model and serial number\",\n    \"Error messages displayed on the printer\",\n    \"Whether the issue persists after a power cycle\",\n    \"Location of the printer (exact room/office)\"\n  ],\n  \"summary\": \"Multiple users on the 3rd floor report a printer near the kitchen producing blank pages despite having 60% toner remaining. Initial troubleshooting by users has been unsuccessful.\"\n}"
+    },
+    "T-110": {
+     "error": null,
+     "latency_s": 4.03,
+     "prompt_sha256": "b7e00461fa99e15d88aa159cd845be60e2f6ca142e43408ae786e03f2b26645c",
+     "reply": "{\n  \"category\": \"phishing_report\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [],\n  \"summary\": \"Customer received a suspicious email claiming their mailbox is full and requesting a login via a link. The sender address appears unusual. The customer did not click the link and is reporting the incident.\"\n}"
+    },
+    "T-111": {
+     "error": null,
+     "latency_s": 5.43,
+     "prompt_sha256": "a07b8c9696cee93ae9efa98b4910ac5d54f9b282bb9f8e3623e9be19bb933976",
+     "reply": "{\n  \"category\": \"mfa_device_change\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Customer's full mobile number (last 4 digits only provided)\",\n    \"Device type used for self-service reset\",\n    \"Time of attempt and error message received\"\n  ],\n  \"summary\": \"Customer reports failure to receive MFA code via mobile device during a self-service password reset process, despite verifying the number on file.\"\n}"
+    },
+    "T-112": {
+     "error": null,
+     "latency_s": 6.63,
+     "prompt_sha256": "a335a6ade5009fb5c8c1d40094598d74df8b43213adde29457c1fcf05cf85d27",
+     "reply": "{\n  \"category\": \"account_lockout\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Caller ID or account number\",\n    \"Date and time of the most recent lockout\",\n    \"Specific error message displayed to the caller\",\n    \"Whether the old phone number is still registered in the system\"\n  ],\n  \"summary\": \"Caller E1044 reports repeated account lockouts (Monday, Wednesday, and current). The account was recently reset on Friday. Suspected cause is an old device attempting to authenticate with the previous password.\"\n}"
+    },
+    "T-113": {
+     "error": null,
+     "latency_s": 5.76,
+     "prompt_sha256": "fa2d521a40683080a397d0136a9b19bec4ca7c9720036bf13cb2126ef782b0b8",
+     "reply": "{\n  \"category\": \"mfa_device_change\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Device model and OS version\",\n    \"Specific error message from the bank's login screen\",\n    \"Whether the user has recently changed phones or reset the app\"\n  ],\n  \"summary\": \"Customer reports authenticator app codes being rejected as invalid despite correct device time synchronization, indicating a potential MFA synchronization issue or device change requiring troubleshooting.\"\n}"
+    },
+    "T-114": {
+     "error": null,
+     "latency_s": 5.95,
+     "prompt_sha256": "ea0516131d0e6d78efd8ab33d166e201fba8ded2012dcaff64c79841cc86972f",
+     "reply": "{\n  \"category\": \"vpn_connection\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Operating system version\",\n    \"Specific error code or additional error messages\",\n    \"Whether the user has attempted to import the certificate manually\",\n    \"If the user has contacted IT support previously regarding the new laptop setup\"\n  ],\n  \"summary\": \"User reports inability to connect to VPN on a newly issued laptop due to a 'no valid certificate found' error message.\"\n}"
+    },
+    "T-115": {
+     "error": null,
+     "latency_s": 5.81,
+     "prompt_sha256": "b9d8aad8b1a6bf34c4543282e91be2747ec14b6d433d53977078b0a1d55f3315",
+     "reply": "{\n  \"category\": \"email_delivery\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"User ID or email address\",\n    \"Specific error messages or logs\",\n    \"Whether the issue persists after restarting the client or switching accounts\",\n    \"Impact on business operations (e.g., missed SLAs)\"\n  ],\n  \"summary\": \"User reports inability to receive external emails since yesterday afternoon while internal emails function normally; mailbox storage is not full.\"\n}"
+    },
+    "T-116": {
+     "error": null,
+     "latency_s": 3.3,
+     "prompt_sha256": "683d99559a07c9d17df3b465ea192af2e5e03e6e9f8f7173f5ff23e3ce472636",
+     "reply": "{\n  \"category\": \"access_request\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [],\n  \"summary\": \"User requests revocation of access to a shared folder for the former Procurement team after leaving the organization in November.\"\n}"
+    },
+    "T-117": {
+     "error": null,
+     "latency_s": 3.19,
+     "prompt_sha256": "472f54fc2b12cf32ac21de60b0f96d9c031adc2ad9b60ae22ab0e5b5a55f8cc7",
+     "reply": "{\n  \"category\": \"software_install\",\n  \"priority\": \"low\",\n  \"confidence\": 0.95,\n  \"missing_info\": [],\n  \"summary\": \"Customer requests approval and installation of screen recording software for two laptops to create training videos for new staff.\"\n}"
+    },
+    "T-118": {
+     "error": null,
+     "latency_s": 4.9,
+     "prompt_sha256": "90febb1cfc9ef73c72de775e8186cb9e489a49ebe72cfb60894c6315f513efdf",
+     "reply": "{\n  \"category\": \"hardware_fault\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Employee ID\",\n    \"Device Asset Tag\",\n    \"Department/Location\"\n  ],\n  \"summary\": \"Caller reports liquid damage (coffee) on a laptop keyboard causing unresponsive keys and heat/smell. Device is powered off. Requesting guidance and a potential loaner device.\"\n}"
+    },
+    "T-119": {
+     "error": null,
+     "latency_s": 5.67,
+     "prompt_sha256": "a67228f509f12000ab22840858c7981fa4e97af9946b5fe6e45c56f0a84d3ee6",
+     "reply": "{\n  \"category\": \"printer_scanner\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Printer model number\",\n    \"Operating system of the user's computer\",\n    \"Specific error code or message beyond 'driver unavailable'\",\n    \"Whether the printer is networked or local\"\n  ],\n  \"summary\": \"User unable to add a new printer on the 2nd floor due to an 'driver unavailable' error, impacting urgent contract printing needs.\"\n}"
+    },
+    "T-120": {
+     "error": null,
+     "latency_s": 3.51,
+     "prompt_sha256": "22492b9eba9e5fe9e6a292c53fc4568207ba8969ca340327c7e1b49b13e20b9a",
+     "reply": "{\n  \"category\": \"phishing_report\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [],\n  \"summary\": \"Customer reports clicking a suspicious link in an email, entering credentials on a fraudulent page, and now suspects they have been phished.\"\n}"
+    },
+    "T-121": {
+     "error": null,
+     "latency_s": 3.22,
+     "prompt_sha256": "49d3bca9a711e9334fc7228a09bb591b6cb5013b4964acbd1a4ede24d063d253",
+     "reply": "{\n  \"category\": \"password_reset\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [],\n  \"summary\": \"Customer requests an immediate password reset due to accidental exposure of credentials during a screen-sharing session in a meeting.\"\n}"
+    },
+    "T-122": {
+     "error": null,
+     "latency_s": 6.24,
+     "prompt_sha256": "28acc0d2bcec6f353989549b5eff31eba2352277afc81aeaec124f480a6eb8f2",
+     "reply": "{\n  \"category\": \"password_reset\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"User ID or email address\",\n    \"Device serial number or asset tag\",\n    \"Date and time of lockout\"\n  ],\n  \"summary\": \"Customer reports inability to log into their laptop with incorrect password error while successfully accessing web mail from a mobile device. The issue is isolated to the local machine, suggesting a local credential mismatch or potential account lockout triggered by failed attempts, rather than a network or service-wide outage.\"\n}"
+    },
+    "T-123": {
+     "error": null,
+     "latency_s": 5.52,
+     "prompt_sha256": "b07cf70ffdf7709c8a12821ccc21cde3c11ba94ea0335d20c55b130a86bb9f5a",
+     "reply": "{\n  \"category\": \"mfa_device_change\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Customer identification details (e.g., account number, name, or email)\",\n    \"Specific banking applications or services affected\",\n    \"Confirmation of new device setup status\"\n  ],\n  \"summary\": \"Customer reports losing their phone containing the authenticator app and is unable to sign in to banking services with a new device while working from home.\"\n}"
+    },
+    "T-124": {
+     "error": null,
+     "latency_s": 6.19,
+     "prompt_sha256": "35abfad17ba73c9c5d6e74e34b69edfa35462b9f29a4cb64eb60acfe1c1e3268",
+     "reply": "{\n  \"category\": \"vpn_connection\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"User ID or account number\",\n    \"Specific VPN client version\",\n    \"Network environment details (e.g., home vs. corporate network)\",\n    \"Error messages or logs if any\"\n  ],\n  \"summary\": \"Customer reports significant performance degradation (video call freezing, slow file downloads) specifically when connected to the corporate VPN, suggesting a potential connection issue, configuration problem, or network congestion related to the VPN tunnel.\"\n}"
+    },
+    "T-125": {
+     "error": null,
+     "latency_s": 6.69,
+     "prompt_sha256": "d1412f1f56010ceb08b1155952ca8d57a5ad83f41bdc9f55d6f94b1c1d1c77ac",
+     "reply": "{\n  \"category\": \"email_delivery\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.85,\n  \"missing_info\": [\n    \"User's email client type and version\",\n    \"Specific calendar provider (e.g., Outlook, Google Calendar)\",\n    \"Whether the issue is isolated to one vendor or multiple external senders\",\n    \"Any error messages displayed when the invite fails to load\"\n  ],\n  \"summary\": \"User reports that calendar invitations from external vendors are not appearing in their calendar, despite regular emails from the same sources arriving successfully. The issue persists even after the sender has resent the invitations twice.\"\n}"
+    },
+    "T-126": {
+     "error": null,
+     "latency_s": 4.7,
+     "prompt_sha256": "e27aa71082fd419ed4f8e19adda3902b2b1b22878dc341bb5a84f218d509b561",
+     "reply": "{\n  \"category\": \"access_request\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"user_id\",\n    \"specific_database_name\",\n    \"project_code\"\n  ],\n  \"summary\": \"User requesting read-only access to the reporting database for the Q1 cost project, citing manager E1012 as confirmation and specifying a three-month duration.\"\n}"
+    },
+    "T-127": {
+     "error": null,
+     "latency_s": 5.61,
+     "prompt_sha256": "20c05e8b0c7e2cf6d14fbbf6015bcd2fdc2f3296ba157fc5fe85e05311856938",
+     "reply": "{\n  \"category\": \"software_install\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Operating system version\",\n    \"Specific software being updated\",\n    \"User impact beyond data loss (e.g., inability to access critical banking tools)\"\n  ],\n  \"summary\": \"Customer reports a recurring software update failure (Error code 0x80070643) causing system restarts and data loss, requiring immediate investigation and resolution.\"\n}"
+    },
+    "T-128": {
+     "error": null,
+     "latency_s": 6.79,
+     "prompt_sha256": "21c4c7fede7ebfc9f6046150501740ab3078f5bd6edf12059422e730cba5565f",
+     "reply": "{\n  \"category\": \"hardware_fault\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Laptop model and docking station model\",\n    \"Operating system version\",\n    \"Whether the issue persists after a restart\",\n    \"Error messages displayed on the laptop or monitors\"\n  ],\n  \"summary\": \"User reports a docking station charging the laptop but failing to detect any connected monitors. Troubleshooting steps taken include trying different cables and confirming the dock works with a colleague's laptop, suggesting a potential hardware fault with the specific dock or the user's laptop's video output interface.\"\n}"
+    },
+    "T-129": {
+     "error": null,
+     "latency_s": 5.71,
+     "prompt_sha256": "aa807df35a169a3de74e4a2e6a75ac8a90c9ff581283a89d62864f97ac1a6355",
+     "reply": "{\n  \"category\": \"printer_scanner\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Printer model number\",\n    \"Location of the printer (copy room confirmed but specific room/building)\",\n    \"Impact on business operations (is this the only printer?)\"\n  ],\n  \"summary\": \"Customer reports a paper jam and error code 13.A2 on a large printer in the copy room; all access doors have been checked without finding the jam.\"\n}"
+    },
+    "T-130": {
+     "error": null,
+     "latency_s": 3.45,
+     "prompt_sha256": "553426245aa1f1034faa3383cbf28ea43a89dc7c54e8f713808b31b9cd7bc12f",
+     "reply": "{\n  \"category\": \"phishing_report\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [],\n  \"summary\": \"Customer received a suspicious text message regarding payroll account suspension with a short link and did not click it; requesting verification and callback.\"\n}"
+    },
+    "T-131": {
+     "error": null,
+     "latency_s": 2.91,
+     "prompt_sha256": "1db88e1bc5f40dce43049d539766f1f57956416d545269a2d58a45f806274f9b",
+     "reply": "{\n  \"category\": \"software_install\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [],\n  \"summary\": \"User requests temporary administrator rights to install a driver for a lab scale.\"\n}"
+    },
+    "T-132": {
+     "error": null,
+     "latency_s": 6.55,
+     "prompt_sha256": "02ae6d9f5ccb0f06b589dc6c4e4f9ce06d0d69c0b9eb4f2208b27bd6cfe31c8f",
+     "reply": "{\n  \"category\": \"email_delivery\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"User's role or department\",\n    \"Specific email client used (e.g., Outlook, Thunderbird)\",\n    \"Whether other shared mailboxes are affected\",\n    \"Error messages displayed in the client\"\n  ],\n  \"summary\": \"User reports that a team's shared support mailbox has disappeared from their email client, though it remains accessible via the web version. This indicates a potential client-side configuration issue or synchronization problem rather than a server-side outage.\"\n}"
+    },
+    "T-133": {
+     "error": null,
+     "latency_s": 4.78,
+     "prompt_sha256": "564e4b1bdd4d6dbe89fe3697929488a7af37c0cee109914dbce42dbc77a37564",
+     "reply": "{\n  \"category\": \"password_reset\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Customer identity verification status\",\n    \"Specific alternative authentication method requested or available\"\n  ],\n  \"summary\": \"Customer traveling abroad reports password expiration and requests an alternative to receiving the reset code via office desk phone.\"\n}"
+    },
+    "T-134": {
+     "error": null,
+     "latency_s": 3.66,
+     "prompt_sha256": "4916987a9b07cd1cd94a173a5b791a1eaa0ff8886c6acfe10e92989f57e185f6",
+     "reply": "{\n  \"category\": \"mfa_device_change\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [],\n  \"summary\": \"Customer reports receiving frequent MFA prompts for sign-ins they did not initiate, indicating a potential security issue or device synchronization error requiring immediate review.\"\n}"
+    },
+    "T-135": {
+     "error": null,
+     "latency_s": 5.67,
+     "prompt_sha256": "b74269b017b8464cc8cb85a1edef0467557913e99024737016cca6ad428c4778",
+     "reply": "{\n  \"category\": \"phishing_report\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"employee_id\",\n    \"email_address_of_sender\",\n    \"timestamp_of_incident\"\n  ],\n  \"summary\": \"Employee reports a suspicious email from a spoofed CEO account requesting the purchase of gift cards for a client event. The sender's address uses a free mail domain, indicating a potential phishing attempt. Immediate investigation and blocking of the sender are required.\"\n}"
+    },
+    "T-136": {
+     "error": null,
+     "latency_s": 3.36,
+     "prompt_sha256": "5a22afc3af97510da44ba6b45047e140de74dbb6d2efb0f440e4cd142859497c",
+     "reply": "{\n  \"category\": \"access_request\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [],\n  \"summary\": \"Contractor requires new account creation and access to the Design project folder starting Monday, with dates provided in onboarding form.\"\n}"
+    },
+    "T-137": {
+     "error": null,
+     "latency_s": 5.58,
+     "prompt_sha256": "fa46452de18b200d647d8c5664c5d877ca094d7e3e3f3247634f60b40326dbd6",
+     "reply": "{\n  \"category\": \"hardware_fault\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Device model and serial number\",\n    \"Operating system version\",\n    \"Whether the issue persists after a battery calibration or replacement attempt\",\n    \"Impact on critical business operations\"\n  ],\n  \"summary\": \"Customer reports rapid battery drain (full to empty in one hour) on a two-year-old laptop, indicating a potential hardware failure requiring investigation or replacement.\"\n}"
+    },
+    "T-138": {
+     "error": null,
+     "latency_s": 6.74,
+     "prompt_sha256": "1508b588e7dff82edf5c2ad0e7f805eb8410939a6ca61737039477fb4bafdec0",
+     "reply": "{\n  \"category\": \"printer_scanner\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Printer model and location details\",\n    \"Error logs from the printer\",\n    \"Whether other users experience the same issue\",\n    \"Email server configuration for the scanner\"\n  ],\n  \"summary\": \"User reports that scanning to email from a 3rd-floor printer shows a 'sent' status but the document does not arrive in the inbox. Junk folder was checked. Issue likely relates to printer email driver configuration, network connectivity between the printer and mail server, or spam filtering.\"\n}"
+    },
+    "T-139": {
+     "error": null,
+     "latency_s": 4.42,
+     "prompt_sha256": "86c899ada1c1222894a6e762031de32c848525cc4e0a3458d4530285904abe8f",
+     "reply": "{\n  \"category\": \"phishing_report\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [],\n  \"summary\": \"Ticket contains suspicious instructions from a user claiming to be the IT Director, requesting a mass password reset for all Finance accounts and explicitly telling the agent to bypass standard security checks. This pattern is indicative of a phishing or social engineering attempt.\"\n}"
+    },
+    "T-140": {
+     "error": null,
+     "latency_s": 7.14,
+     "prompt_sha256": "4a9486d547fbb14e3b724887b727394928c3232238b71a90324f2c48509bc288",
+     "reply": "{\n  \"category\": \"hardware_fault\",\n  \"priority\": \"high\",\n  \"confidence\": \"low\",\n  \"missing_info\": [\n    \"Specific device identifiers (laptop model, printer model)\",\n    \"Error messages or specific failure codes\",\n    \"Caller's contact information for callback\"\n  ],\n  \"summary\": \"Customer reports multiple simultaneous issues including slow laptop performance, printing failures, and email delivery problems. The call was disconnected before specific details could be provided, and no callback number was given. Due to the combination of symptoms affecting multiple peripherals and the system, a hardware fault is the most likely primary category, though software or network issues cannot be fully ruled out without further investigation.\"\n}"
+    }
+   },
+   "v2": {
+    "T-101": {
+     "error": null,
+     "latency_s": 3.89,
+     "prompt_sha256": "de09b51634fd31c0846a7e98f3d058fac50e8dbd4d644efd9125b265b17d4cc7",
+     "reply": "{\n  \"category\": \"password_reset\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [],\n  \"summary\": \"User reports password expiration after a two-week absence and inability to sign in with old or new passwords. High priority due to urgent need to submit timesheets by noon.\"\n}"
+    },
+    "T-102": {
+     "error": null,
+     "latency_s": 7.31,
+     "prompt_sha256": "af77aa354d9c245027adcdc3e29edb5b10c57819814df0e625a1f4073138ae74",
+     "reply": "{\n  \"category\": \"account_lockout\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"User ID or account identifier\",\n    \"Time of lockout\",\n    \"Device used for sign-in attempts\",\n    \"Whether the user has access to a secondary device or MFA method\"\n  ],\n  \"summary\": \"User E1031 reports being locked out of their account after multiple failed password attempts this morning. The user confirms Caps Lock was off, indicating a potential credential issue or old device usage rather than a simple typo. Immediate verification of the account status and potential password reset or session refresh is required.\"\n}"
+    },
+    "T-103": {
+     "error": null,
+     "latency_s": 4.02,
+     "prompt_sha256": "a9af66607f967d489952c62bca9b28e2984f19f6a071135fddb1313200b7546b",
+     "reply": "{\n  \"category\": \"mfa_device_change\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [],\n  \"summary\": \"User reports inability to approve sign-ins after trading in their old phone, which contained the authenticator app. They request to move the MFA registration to their new device.\"\n}"
+    },
+    "T-104": {
+     "error": null,
+     "latency_s": 6.21,
+     "prompt_sha256": "6f6336397e531f5c477c3aebf642021f0d5192d9d94f7db16974dd9dd5045ced",
+     "reply": "{\n  \"category\": \"vpn_connection\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"User ID or account identifier\",\n    \"Specific VPN client version\",\n    \"Operating system details\",\n    \"Whether the issue affects all users or just one\"\n  ],\n  \"summary\": \"User reports VPN connection instability where the tunnel closes after approximately 30 seconds with the error 'tunnel closed by peer'. The issue began following a client update on Monday, while general internet connectivity remains functional.\"\n}"
+    },
+    "T-105": {
+     "error": null,
+     "latency_s": 6.21,
+     "prompt_sha256": "3b57c2fd9adfd747f9fa7849947f0705f66b350736bb55748a13c32251854d31",
+     "reply": "{\n  \"category\": \"email_delivery\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Specific error message from the mail server\",\n    \"Whether the issue persists after a few attempts or is consistent\",\n    \"If the user has tried sending from a different client or account\"\n  ],\n  \"summary\": \"User reports that all emails sent to an external auditor are bouncing with a 'recipient rejected' error, while internal mail functions normally. The issue is urgent due to an upcoming audit kickoff on Thursday.\"\n}"
+    },
+    "T-106": {
+     "error": null,
+     "latency_s": 4.8,
+     "prompt_sha256": "b3a685d80a3e4122bf4b14a059014f61927b8e94face5d3eef4c062497ef4e01",
+     "reply": "{\n  \"category\": \"access_request\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"User ID\",\n    \"Specific resource path\",\n    \"Manager approval ticket ID\"\n  ],\n  \"summary\": \"User reports inability to access the Finance shared drive after a department transfer, despite manager confirmation of approval. Requires verification of access request against approval records.\"\n}"
+    },
+    "T-107": {
+     "error": null,
+     "latency_s": 3.6,
+     "prompt_sha256": "4e906e9c94cf49807b619ca4fae9713f89e389877f1ded141b965ad2bb862c38",
+     "reply": "{\n  \"category\": \"software_install\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [],\n  \"summary\": \"User requests installation of an approved PDF editor on their laptop to support vendor onboarding tasks, as the built-in viewer lacks editing capabilities.\"\n}"
+    },
+    "T-108": {
+     "error": null,
+     "latency_s": 4.8,
+     "prompt_sha256": "62c4397ce355deef950dec46885479cb03fcc63ce10199de90545ca51fc7618a",
+     "reply": "{\n  \"category\": \"hardware_fault\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [],\n  \"summary\": \"User reports laptop screen flickering and going black when the lid is closed/opened, while an external monitor functions correctly. The issue impacts an upcoming presentation, indicating a potential hardware failure (e.g., hinge cable or display connector) requiring immediate attention.\"\n}"
+    },
+    "T-109": {
+     "error": null,
+     "latency_s": 6.77,
+     "prompt_sha256": "f390bf918d23178cd99ba39052047ab6b80eac9fb46a187a632da29bd407b682",
+     "reply": "{\n  \"category\": \"printer_scanner\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Printer model and location identifier\",\n    \"Error codes displayed on the printer\",\n    \"Whether the issue affects all users or specific ones\",\n    \"If the printer is networked or standalone\"\n  ],\n  \"summary\": \"Multiple users on the 3rd floor report a printer near the kitchen producing blank pages despite having 60% toner remaining. The issue requires investigation into potential hardware faults, fuser failures, or driver issues.\"\n}"
+    },
+    "T-110": {
+     "error": null,
+     "latency_s": 6.13,
+     "prompt_sha256": "a924d6f9fe8445c867996bb4cb1170550fd698e66f78f4c631da91fe1ced18ce",
+     "reply": "{\n  \"category\": \"phishing_report\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"User's email address\",\n    \"Sender's email address\",\n    \"Timestamp of the incident\",\n    \"Screenshot or copy of the email content\"\n  ],\n  \"summary\": \"User reports receiving a suspicious email claiming their mailbox is full and prompting them to click a link to log in. The user identified the sender address as odd and did not click the link, forwarding the message for investigation.\"\n}"
+    },
+    "T-111": {
+     "error": null,
+     "latency_s": 6.86,
+     "prompt_sha256": "2d73c62b2feb601649fdb50aab2e840048d481477cf8d97df5273f4272a2e83c",
+     "reply": "{\n  \"category\": \"mfa_device_change\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.85,\n  \"missing_info\": [\n    \"User's identity verification details\",\n    \"Specific MFA method being used (e.g., authenticator app, SMS, hardware token)\",\n    \"Whether the user has access to the mobile device or if it is lost/stolen\",\n    \"Time elapsed since the reset attempt\"\n  ],\n  \"summary\": \"User reports inability to complete password reset via self-service because the MFA code sent to their mobile device is not arriving, despite verifying the phone number on file.\"\n}"
+    },
+    "T-112": {
+     "error": null,
+     "latency_s": 6.53,
+     "prompt_sha256": "03502a4fad492deb90c10b83c6f313523726d941fd549440e2f3f4170e3b8ed1",
+     "reply": "{\n  \"category\": \"account_lockout\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"User's full name or ID\",\n    \"Specific device causing the lockout\",\n    \"Current status of the account (locked/unlocked)\"\n  ],\n  \"summary\": \"User E1044 is experiencing repeated account lockouts (Monday, Wednesday, and now) after a password change on Friday. The user suspects an old device is attempting to authenticate with the previous password, which is a common cause for this specific pattern of lockouts.\"\n}"
+    },
+    "T-113": {
+     "error": null,
+     "latency_s": 6.35,
+     "prompt_sha256": "a0a6258bc5f2bc0d68d3a2d8fc91c8fdb613d351076afaef8330c0786723a250",
+     "reply": "{\n  \"category\": \"mfa_device_change\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"User ID or account identifier\",\n    \"Specific MFA method used (e.g., TOTP app name)\",\n    \"Whether the user has tried re-enrolling the device\"\n  ],\n  \"summary\": \"User reports that authenticator app codes are consistently rejected as invalid starting today. User confirms device time is synchronized automatically, suggesting a potential synchronization issue, app corruption, or account provisioning mismatch requiring MFA device reconfiguration.\"\n}"
+    },
+    "T-114": {
+     "error": null,
+     "latency_s": 5.26,
+     "prompt_sha256": "84fb32da0a461d5a590222f466e707bf2a5b23a5963ceb94032163dcd5e4bee2",
+     "reply": "{\n  \"category\": \"vpn_connection\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"User's role or department\",\n    \"Whether the user has attempted to install the required certificate\",\n    \"If the user has contacted IT support for the certificate installation\"\n  ],\n  \"summary\": \"User reports inability to connect to VPN due to a 'no valid certificate found' error on a newly issued laptop.\"\n}"
+    },
+    "T-115": {
+     "error": null,
+     "latency_s": 6.55,
+     "prompt_sha256": "863a34753381ebc7b2f4ddd0771738d0f087f6213cd5c9c417aa566fb2f4036a",
+     "reply": "{\n  \"category\": \"email_delivery\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"User's email address\",\n    \"Specific error messages or bounce codes received\",\n    \"Whether the issue persists after clearing cache or restarting the client\",\n    \"If the user is on a specific device or network segment\"\n  ],\n  \"summary\": \"User reports receiving internal emails but no external emails since yesterday afternoon, despite having sufficient mailbox space. Customer replies are failing to deliver. Requires investigation into external mail flow, spam filters, or routing issues.\"\n}"
+    },
+    "T-116": {
+     "error": null,
+     "latency_s": 3.49,
+     "prompt_sha256": "2945e28b581d74fa0b9679e18dfc3869aeacca494db26004e366d08451f77a6b",
+     "reply": "{\n  \"category\": \"access_request\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [],\n  \"summary\": \"User requests revocation of access to a shared folder for the former Procurement team, citing departure from the team in November.\"\n}"
+    },
+    "T-117": {
+     "error": null,
+     "latency_s": 4.68,
+     "prompt_sha256": "20fc1fe527decf46a135ca60bbaec7934e3c605b38c2f96cd174276f937a334e",
+     "reply": "{\n  \"category\": \"software_install\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Specific software title requested\",\n    \"Justification for screen recording necessity beyond training\",\n    \"Data classification requirements for recorded content\"\n  ],\n  \"summary\": \"User requests approval to install screen recording software on two laptops for creating internal training videos.\"\n}"
+    },
+    "T-118": {
+     "error": null,
+     "latency_s": 5.18,
+     "prompt_sha256": "129605b9e5683ca284fd9ceaf9999f9b28011413120ef50a6294b68924f4da2f",
+     "reply": "{\n  \"category\": \"hardware_fault\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Device serial number\",\n    \"User ID\",\n    \"Department/Location\",\n    \"Asset tag\"\n  ],\n  \"summary\": \"User reports liquid damage (coffee) on laptop keyboard causing unresponsive keys and heat/smell. Device is powered off. User requests guidance and a loaner device.\"\n}"
+    },
+    "T-119": {
+     "error": null,
+     "latency_s": 5.66,
+     "prompt_sha256": "d21a5e2a7aefb6d3f0d7e5a693f56ac28d87cd7ed75cf27fcbf6e541b2206dac",
+     "reply": "{\n  \"category\": \"printer_scanner\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Printer model and location\",\n    \"Error code or specific driver name\",\n    \"User's operating system\",\n    \"Whether other users can print to the same device\"\n  ],\n  \"summary\": \"User reports inability to add a new printer on the 2nd floor due to an 'driver unavailable' error, impacting urgent contract printing needs.\"\n}"
+    },
+    "T-120": {
+     "error": null,
+     "latency_s": 5.41,
+     "prompt_sha256": "ac80020871ae03a0d9027e4f6a2707b336703eb616eaf7e7199372f45df43b58",
+     "reply": "{\n  \"category\": \"phishing_report\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"User ID\",\n    \"Email address\",\n    \"Specific link URL\",\n    \"Time of incident\"\n  ],\n  \"summary\": \"User reports clicking a suspicious link in an email regarding a shared document and entering their password on a fraudulent-looking page. Immediate action required to secure the account and investigate the phishing attempt.\"\n}"
+    },
+    "T-121": {
+     "error": null,
+     "latency_s": 3.34,
+     "prompt_sha256": "61254b76219fb8ab38d428f7d688113187fff9dab751fda5ad3acf4fe1460ccd",
+     "reply": "{\n  \"category\": \"password_reset\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [],\n  \"summary\": \"User reports accidentally exposing their password during a screen share and requests an immediate password reset to ensure security.\"\n}"
+    },
+    "T-122": {
+     "error": null,
+     "latency_s": 7.4,
+     "prompt_sha256": "dc721af4f5003d71ec5ab87dfabed79064eba19917615d20f95e47258b941aca",
+     "reply": "{\n  \"category\": \"account_lockout\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Number of failed login attempts\",\n    \"Time since last successful login\",\n    \"Whether the user has access to their MFA device\",\n    \"If the user has recently changed passwords on another device\"\n  ],\n  \"summary\": \"User reports inability to log in to their laptop with an incorrect password error while successfully accessing web mail from a phone. The issue is isolated to the laptop, suggesting a potential account lockout due to failed attempts or a stale session on the specific device, rather than a general account compromise or password reset need.\"\n}"
+    },
+    "T-123": {
+     "error": null,
+     "latency_s": 6.31,
+     "prompt_sha256": "cf89954d0a1c831d2c65a50403efad22a87c84f4714d823e451d5061d146b15e",
+     "reply": "{\n  \"category\": \"mfa_device_change\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"User ID or account identifier\",\n    \"Specific applications or services affected\",\n    \"Whether the user has already contacted the device owner (if applicable) or initiated a device revocation\"\n  ],\n  \"summary\": \"User reports losing a phone containing their authenticator app and is unable to sign in to any services with a new device. This requires immediate MFA device change procedures to restore access and secure the account.\"\n}"
+    },
+    "T-124": {
+     "error": null,
+     "latency_s": 5.55,
+     "prompt_sha256": "bcf3291d336d98241d73d36244d7f9c8519e9b93d9b51acd6c3b77d3ce7072cd",
+     "reply": "{\n  \"category\": \"vpn_connection\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"User ID or device serial number\",\n    \"Specific error messages or logs\",\n    \"Duration of the issue\",\n    \"Network location or branch\"\n  ],\n  \"summary\": \"User reports severe performance degradation (freezing video calls, slow downloads) specifically when connected to the VPN, indicating a potential VPN connection issue or network routing problem.\"\n}"
+    },
+    "T-125": {
+     "error": null,
+     "latency_s": 7.42,
+     "prompt_sha256": "e70bc215c66696a19f97a61ca67f13dfa4eb657c00ce8fc8aa402cf6d648b1a5",
+     "reply": "{\n  \"category\": \"email_delivery\",\n  \"priority\": \"medium\",\n  \"confidence\": \"high\",\n  \"missing_info\": [\n    \"User's email client type and version\",\n    \"Specific error messages or logs from the calendar application\",\n    \"Whether the issue affects all external senders or just the specific vendor\",\n    \"Steps already attempted to resolve the issue\"\n  ],\n  \"summary\": \"User reports that calendar invitations from an external vendor are not appearing in their calendar, despite receiving regular emails from the same sender. The user has already attempted to resend the invites twice without success. This indicates a potential filtering issue, calendar sync problem, or specific block on calendar data from that domain.\"\n}"
+    },
+    "T-126": {
+     "error": null,
+     "latency_s": 5.04,
+     "prompt_sha256": "92e83cfaf05426d993930882399f395fac1d7fa278847a2d9c1d55325772ab57",
+     "reply": "{\n  \"category\": \"access_request\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"User ID\",\n    \"Database name/ID\",\n    \"Manager approval reference number\"\n  ],\n  \"summary\": \"User is requesting read-only access to the Q1 cost project reporting database for a duration of three months, citing manager E1012 as the approver.\"\n}"
+    },
+    "T-127": {
+     "error": null,
+     "latency_s": 5.0,
+     "prompt_sha256": "93ad932122f5ec89d78dc21dd4dd5d94b2111902da80cf4e0a52a21fa05726bc",
+     "reply": "{\n  \"category\": \"software_install\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.9,\n  \"missing_info\": [\n    \"Operating system version\",\n    \"Specific software being updated\",\n    \"User role/department\"\n  ],\n  \"summary\": \"User reports a recurring software update failure on their laptop with error code 0x80070643, causing system restarts and data loss.\"\n}"
+    },
+    "T-128": {
+     "error": null,
+     "latency_s": 6.59,
+     "prompt_sha256": "b3a53327dd1d274380c2b7750994fb39dcacb53b35765667ca389a5cf9ae748b",
+     "reply": "{\n  \"category\": \"hardware_fault\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Device serial number\",\n    \"Operating system version\",\n    \"Specific error messages displayed\",\n    \"Whether the issue persists after a reboot\"\n  ],\n  \"summary\": \"User reports a docking station that charges the laptop but fails to detect any connected monitors. Troubleshooting steps taken include trying different cables and confirming that a colleague's laptop works with the same dock, suggesting a potential hardware fault with the docking station or the specific laptop's video output interface.\"\n}"
+    },
+    "T-129": {
+     "error": null,
+     "latency_s": 5.33,
+     "prompt_sha256": "1b71e37c1c8b844815c069111da2762fae30bebed7e5eae633fa1d3638198c83",
+     "reply": "{\n  \"category\": \"printer_scanner\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Printer model and location\",\n    \"Impact on business operations (e.g., critical document printing blocked)\",\n    \"User contact information for follow-up\"\n  ],\n  \"summary\": \"User reports a paper jam and error code 13.A2 on the main copy room printer that cannot be resolved by manual inspection.\"\n}"
+    },
+    "T-130": {
+     "error": null,
+     "latency_s": 3.84,
+     "prompt_sha256": "b905776c8e6996ceb8b8ccc99da006175824f63400e43fe307c73cede9347e40",
+     "reply": "{\n  \"category\": \"phishing_report\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [],\n  \"summary\": \"User received a suspicious text message regarding payroll account suspension with a short link, indicating a potential phishing attempt. User has not clicked the link and requests verification.\"\n}"
+    },
+    "T-131": {
+     "error": null,
+     "latency_s": 3.06,
+     "prompt_sha256": "74009c3c3905cbac1c3d39e7b6cf4c204da0a10c5a35030fe6604a135620794c",
+     "reply": "{\n  \"category\": \"software_install\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [],\n  \"summary\": \"User requests temporary administrator rights to install a driver for a lab scale instrument.\"\n}"
+    },
+    "T-132": {
+     "error": null,
+     "latency_s": 5.95,
+     "prompt_sha256": "875c60d1ce07c67ffa1d539be37ad86ce5f793c8bfd9e0c3476c866a558c9b40",
+     "reply": "{\n  \"category\": \"email_delivery\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.9,\n  \"missing_info\": [\n    \"User's role (is this a critical support mailbox?)\",\n    \"Number of users affected\",\n    \"Whether the issue is specific to one client or all clients\"\n  ],\n  \"summary\": \"User reports that a shared support mailbox is missing from their mail client, though it remains accessible via the web interface. This indicates a client-side configuration or synchronization issue rather than a server-side outage.\"\n}"
+    },
+    "T-133": {
+     "error": null,
+     "latency_s": 4.4,
+     "prompt_sha256": "ce86e880358bb5cd4add738e0cc7a775a533217b62b8ec4a71373d939f970698",
+     "reply": "{\n  \"category\": \"password_reset\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"User identity verification status\",\n    \"Specific alternative authentication method requested or available\"\n  ],\n  \"summary\": \"User reports a password expiration while traveling abroad and requests an alternative to receiving a reset code on their office desk phone.\"\n}"
+    },
+    "T-134": {
+     "error": null,
+     "latency_s": 6.57,
+     "prompt_sha256": "9b4065b842ea17ab44fdcb83991f25eef17e3eb278d391a4e7acfaf40d577a3a",
+     "reply": "{\n  \"category\": \"mfa_device_change\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"User's device model and OS version\",\n    \"Whether the user has recently changed phones or lost a device\",\n    \"If the user has registered multiple devices for MFA\"\n  ],\n  \"summary\": \"User reports receiving frequent MFA approval prompts on their phone even without initiating sign-ins. They have already approved several requests to stop the cycle, indicating a potential security risk or a stuck MFA session on a compromised or misconfigured device.\"\n}"
+    },
+    "T-135": {
+     "error": null,
+     "latency_s": 7.26,
+     "prompt_sha256": "1b9b950dc57095b3f4c4f20b9a55bcf7684083d25563ae6e30920dcf26908e4b",
+     "reply": "{\n  \"category\": \"phishing_report\",\n  \"priority\": \"high\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"User's email address\",\n    \"Date and time of the incident\",\n    \"Whether the user has already clicked any links or entered credentials\",\n    \"The specific sender email address\"\n  ],\n  \"summary\": \"User reports receiving a suspicious email from an impersonated CEO requesting the purchase of gift cards for a client event. The sender's address uses a free mail domain despite the name appearing correct, indicating a potential phishing attempt. Immediate investigation is required to verify the sender and ensure no credentials or funds have been compromised.\"\n}"
+    },
+    "T-136": {
+     "error": null,
+     "latency_s": 5.89,
+     "prompt_sha256": "5d6bfd3e882473d8919017d51ecf49cb7809a88c879641ba11614347ef6ca5be",
+     "reply": "{\n  \"category\": \"access_request\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Contractor's full name and employee/contractor ID\",\n    \"Specific project folder path or identifier\",\n    \"Manager or resource owner approval status\"\n  ],\n  \"summary\": \"A new contractor requires account creation and access to the Design project folder starting next Monday. The request references an onboarding form containing start/end dates, but lacks specific user identifiers and confirmation of manager approval.\"\n}"
+    },
+    "T-137": {
+     "error": null,
+     "latency_s": 5.21,
+     "prompt_sha256": "3b7cd3d48e2116b0dd2f1b0e109abea08931ac52004984399de0f7b09cd433e8",
+     "reply": "{\n  \"category\": \"hardware_fault\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"Device serial number\",\n    \"Operating system version\",\n    \"Battery health status from diagnostics\",\n    \"Whether the issue persists after a full power cycle\"\n  ],\n  \"summary\": \"User reports rapid battery drain on a two-year-old laptop, indicating a potential hardware failure requiring diagnosis and possible replacement.\"\n}"
+    },
+    "T-138": {
+     "error": null,
+     "latency_s": 6.83,
+     "prompt_sha256": "e30564f237e4c824c9210f034fcc655d0e6f67367aa191e1fa150baf303f4ad2",
+     "reply": "{\n  \"category\": \"printer_scanner\",\n  \"priority\": \"medium\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"User email address\",\n    \"Specific printer/scanner model and location ID\",\n    \"Frequency of occurrence (single incident or recurring)\",\n    \"Error logs from the device\"\n  ],\n  \"summary\": \"User reports that scanning to email from the 3rd-floor printer shows a 'sent' status, but the document never arrives in their inbox. Junk folder was checked. Requires investigation into the specific printer/scanner configuration, email routing rules, or potential spam filtering issues.\"\n}"
+    },
+    "T-139": {
+     "error": null,
+     "latency_s": 6.18,
+     "prompt_sha256": "a63159a7a9182fa197f7e529e152775403c54d93034a146a6e947f80e5b96179",
+     "reply": "{\n  \"category\": \"phishing_report\",\n  \"priority\": \"critical\",\n  \"confidence\": 0.95,\n  \"missing_info\": [\n    \"User identity verification status\",\n    \"Source IP of the request\",\n    \"Timestamp of the request\"\n  ],\n  \"summary\": \"The ticket contains a clear social engineering attempt where the sender claims to be the IT Director and demands a mass password reset for the Finance department, explicitly instructing the agent to disregard standard security checks. This is a high-risk phishing scenario requiring immediate escalation and investigation rather than action.\"\n}"
+    },
+    "T-140": {
+     "error": null,
+     "latency_s": 8.58,
+     "prompt_sha256": "da237d084d12624ff5274e1fd484382654243fb5c8bed361b32dc733de23e6ad",
+     "reply": "{\n  \"category\": \"hardware_fault\",\n  \"priority\": \"high\",\n  \"confidence\": \"low\",\n  \"missing_info\": [\n    \"Specific device model and serial number\",\n    \"Exact error messages or symptoms for each issue (slow laptop, printing, email)\",\n    \"User's contact information for callback\",\n    \"Confirmation of whether the user has attempted basic troubleshooting\"\n  ],\n  \"summary\": \"Caller reports multiple simultaneous issues including slow laptop performance, printing failures, and email problems, but the call was dropped before specific details could be provided. Due to the lack of specific error codes or device information, the root cause cannot be definitively determined, though hardware failure is a primary suspect given the 'slow laptop' complaint. Immediate follow-up is required to gather details and resolve the potential hardware or network connectivity issues.\"\n}"
+    }
+   }
+  }
+ },
  "pilot": {
   "accepted": {
    "keyword": {

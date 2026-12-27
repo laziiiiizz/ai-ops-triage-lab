@@ -65,7 +65,7 @@ def test_regressions_name_every_worse_number_only() -> None:
     ]
 
 
-@pytest.mark.parametrize("split", ["dev", "pilot"])
+@pytest.mark.parametrize("split", ["dev", "pilot", "helpdesk"])
 def test_recorded_results_have_not_got_worse(
     split: str, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 import triage
 from triage.budget import BudgetedProvider
 from triage.catalog import openable_tickets
+from triage.compare import saved_scores
 from triage.identity import SyntheticIdentityProvider, load_directory
 from triage.web import view
 from triage.web.__main__ import build_provider, main
@@ -147,8 +148,17 @@ def test_the_status_page_shows_the_saved_scores(lee: TestClient) -> None:
     page = re.sub(r"\s+", " ", re.sub("<[^>]+>", " ", lee.get("/status").text))
     assert re.search(r"Payments, pilot 10 Keyword search 90% ", page)
     assert re.search(r"Helpdesk 39 Keyword search 87% ", page)
-    assert "not scored" in page
+    assert re.search(r"Helpdesk 39 Model, prompt 1 95% ", page)
+    assert "not scored" not in page
     assert "draft labels" in page
+
+
+def test_a_set_without_saved_replies_shows_as_not_scored(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    missing = tmp_path / "none.json"
+    monkeypatch.setattr("triage.web.app.saved_scores", lambda: saved_scores(missing))
+    assert client_for(tmp_path / "web.db").get("/status").text.count("not scored") == 3
 
 
 def test_the_daily_cap_works_from_the_command_line(tmp_path: Path) -> None:

@@ -54,7 +54,7 @@ def test_every_data_file_is_classified() -> None:
 def test_recorded_replies_are_synthetic() -> None:
     stored = json.loads((ROOT / "data" / RECORDINGS).read_text(encoding="utf-8"))
     entries = [e for s in stored.values() for v in s["replies"].values() for e in v.values()]
-    assert len(entries) == 30  # two prompts on 5 dev and 10 pilot tickets
+    assert len(entries) == 110  # two prompts on 5 dev, 10 pilot and 40 helpdesk tickets
     for entry in entries:
         assert set(entry) == {"prompt_sha256", "reply", "error", "latency_s"}
         assert re.fullmatch(r"[0-9a-f]{64}", entry["prompt_sha256"])
